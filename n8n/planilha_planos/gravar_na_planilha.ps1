@@ -123,6 +123,14 @@ try {
         Responder @{ situacao = 'ocupada'; mensagem = 'Planilha abriu so para leitura: tento de novo na proxima rodada.' }
     }
     foreach ($p in $planos) {
+        # Modo demonstracao (so na configuracao de demonstracao): o plano antigo conta como
+        # recebido hoje, e o prazo anda os mesmos dias, para tudo cair na aba do mes atual
+        if ($cfg.demonstracao -and $p.data_plano) {
+            $hoje = (Get-Date).Date
+            $dias = ($hoje - [datetime]::ParseExact($p.data_plano, 'yyyy-MM-dd', $null)).Days
+            $p.data_plano = $hoje.ToString('yyyy-MM-dd')
+            if ($p.prazo) { $p.prazo = [datetime]::ParseExact($p.prazo, 'yyyy-MM-dd', $null).AddDays($dias).ToString('yyyy-MM-dd') }
+        }
         if (-not $p.data_plano -or (-not $p.bobina -and @($p.itens).Count -eq 0)) {
             $resultado += [pscustomobject]@{ arquivo = $p.arquivo; situacao = 'IGNORADO (nao parece plano de corte)'; aba = ''; linha = '' }
             continue

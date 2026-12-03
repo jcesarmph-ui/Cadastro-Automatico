@@ -3,14 +3,19 @@
 // "Planos Fornecedor.xlsx" (pelo Excel, para manter fórmulas e formatação).
 // Uso:  node n8n/planilha_planos/montar_fluxo_planilha.js          -> fluxo oficial (pastas reais)
 //       node n8n/planilha_planos/montar_fluxo_planilha.js teste    -> fluxo de teste (dados/teste_planilha)
+//       node n8n/planilha_planos/montar_fluxo_planilha.js demo     -> demonstração na rede (planos contam como de hoje)
 const fs = require('fs');
 const path = require('path');
 
-const TESTE = process.argv[2] === 'teste';
+const MODO = process.argv[2] ?? 'oficial';   // oficial | teste | demo
+const TESTE = MODO === 'teste';
+const DEMO = MODO === 'demo';
 const PROJETO = 'C:/Users/usuario/Projetos/FICHA DE CADASTRO AUTOMATICA';
 const AQUI = `${PROJETO}/n8n/planilha_planos`;
-const CONFIG = TESTE ? `${PROJETO}/dados/teste_planilha/config_teste.json` : `${AQUI}/config.json`;
-const FILA = TESTE ? `${PROJETO}/dados/teste_planilha/fila.json` : `${PROJETO}/dados/planilha_planos/fila.json`;
+const CONFIG = { oficial: `${AQUI}/config.json`, teste: `${PROJETO}/dados/teste_planilha/config_teste.json`,
+  demo: `${AQUI}/config_demo.json` }[MODO];
+const FILA = { oficial: `${PROJETO}/dados/planilha_planos/fila.json`, teste: `${PROJETO}/dados/teste_planilha/fila.json`,
+  demo: `${PROJETO}/dados/demo_planilha/fila.json` }[MODO];
 const LISTA = '//servidor/Empresa/ENGENHARIA/Códigos - Clientes e Empresa/030 - FORNECEDOR/Lista de Numeração Bobina Mãe e Filha - FORNECEDOR.xls';
 const ps = (script, args) =>
   `powershell -NoProfile -ExecutionPolicy Bypass -File "${AQUI}/${script}" ${args}`;
@@ -96,13 +101,16 @@ nos.push(manual);
 liga('Testar agora', 'Procurar PDFs novos');
 
 const fluxo = {
-  name: TESTE ? 'Planilha de planos Fornecedor (teste)' : 'Planilha de planos Fornecedor',
+  name: { oficial: 'Planilha de planos Fornecedor', teste: 'Planilha de planos Fornecedor (teste)',
+    demo: 'Planilha de planos Fornecedor (demonstração)' }[MODO],
   nodes: nos,
   connections: ligacoes,
   settings: { executionOrder: 'v1' },
   pinData: {},
-  id: TESTE ? 'PlanPlanosTeste1' : 'PlanPlanosOfici1',  // importar de novo substitui o mesmo fluxo
+  // importar de novo substitui o mesmo fluxo
+  id: { oficial: 'PlanPlanosOfici1', teste: 'PlanPlanosTeste1', demo: 'PlanPlanosDemo01' }[MODO],
 };
-const saida = path.join(__dirname, TESTE ? 'fluxo_planilha_planos_teste.json' : 'fluxo_planilha_planos.json');
+const saida = path.join(__dirname, { oficial: 'fluxo_planilha_planos.json',
+  teste: 'fluxo_planilha_planos_teste.json', demo: 'fluxo_planilha_planos_demo.json' }[MODO]);
 fs.writeFileSync(saida, JSON.stringify(fluxo, null, 2) + '\n');
 console.log('Gerado', path.basename(saida), 'com', nos.length, 'blocos');
