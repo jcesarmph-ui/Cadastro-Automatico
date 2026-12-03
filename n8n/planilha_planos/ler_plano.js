@@ -6,10 +6,17 @@
 // larguraNaLista: { 'MOBL0044': 1040, ... } — largura de cada código na Lista de Numeração
 // (usada quando o PDF não traz a largura do item).
 
-const DATA = /\b(\d{2})\/(\d{2})\/(\d{4})\b/;
+// Data com ou sem zero na frente ("05/03/2026" ou "24/9/2026": o modelo de plano mudou em 2026)
+const DATA = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/;
+
+// "2.566,00" -> 2566 ; "1290" -> 1290
+function numeroBR(t) {
+  const s = String(t);
+  return Number(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s);
+}
 
 function paraISO(dd, mm, aaaa) {
-  return `${aaaa}-${mm}-${dd}`;
+  return `${aaaa}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
 }
 
 // Regra do Tipo do Corte para UM item (regra passada pelo PCP em 2026-12-03):
@@ -57,28 +64,37 @@ function lerPlano(texto, larguraNaLista = {}) {
   // Cabeçalho: "BB-4642 533152/001 684036 1000 2500" = bobina, lote IEB, OV-Benef, largura, peso
   // (às vezes falta o lote IEB: "RL-9688 5330140301 240 1290")
   let bobina = '', lote = '', larguraBobina = null, peso = null;
-  const cab = linhas.find(l => /^(BB|RL|BBA|BBP|[A-Z]{2,3})-\d+\s+\S+\s+.*\d+\s+\d+$/.test(l));
+  // (a bobina às vezes é um rolo com código MO: "MORL1532 540004001 368 mm 4480")
+  const cab = linhas.find(l => /^([A-Z]{2,4}-\d+|MO[A-Z]{1,3}P?\d{3,5})\s+\S+\s+.*\d+(\s+mm)?\s+[\d.,]+$/i.test(l));
   if (cab) {
-    const p = cab.split(/\s+/);
+    // alguns planos escrevem a largura com "mm" ("BB-2044 557912/001 508381 1200 mm 13240")
+    const p = cab.split(/\s+/).filter(x => !/^mm$/i.test(x));
     bobina = p[0];
-    peso = Number(p[p.length - 1]);
+    peso = numeroBR(p[p.length - 1]);
     larguraBobina = Number(p[p.length - 2]);
     lote = p[p.length - 3];
   } else {
     problemas.push('não achei a linha da bobina (BOBINA / LOTE / OV / Largura / Peso)');
   }
 
-  // Data do plano: a única linha que tem só uma data (as datas de entrega ficam nas linhas dos itens).
-  // A posição dela muda de um PDF para outro.
+  // Tabela dos itens: entre "P. Liquido" e "Cortes"
+  const iIni = linhas.findIndex(l => /P\. ?Liquido/i.test(l));
+  const iFim = linhas.findIndex((l, k) => k > iIni && /^Cortes/i.test(l));
+  const naTabela = k => iIni >= 0 && k > iIni && (iFim < 0 || k < iFim);
+
+  // Data do plano: a linha que tem só uma data, fora da tabela dos itens
+  // (a posição dela muda de um PDF para outro)
   let dataPlano = '';
-  const linhaData = linhas.find(l => new RegExp('^' + DATA.source + '$').test(l));
-  if (linhaData) {
-    const m = linhaData.match(DATA);
+  const soData = new RegExp('^' + DATA.source + '$');
+  const kData = linhas.findIndex((l, k) => soData.test(l) && !naTabela(k));
+  if (kData >= 0) {
+    const m = linhas[kData].match(DATA);
     dataPlano = paraISO(m[1], m[2], m[3]);
   }
   if (!dataPlano) problemas.push('não achei a data do plano');
 
-  // Itens: "MORL0790 532" (a largura pode vir na linha de baixo) e, depois, a descrição
+  // Itens: "MORL0790 532" (a largura pode vir na linha de baixo) e, depois, a descrição.
+  // Linhas sem código MO (ex.: "FITA FINA") não são itens do cliente e ficam de fora.
   const itens = [];
   for (let i = 0; i < linhas.length; i++) {
     const m = linhas[i].match(/^(MO[A-Z]{1,3}P?\d{3,5})(?:\s+(\d+))?$/);
@@ -87,20 +103,23 @@ function lerPlano(texto, larguraNaLista = {}) {
     let j = i + 1;
     if (largura == null && /^\d+$/.test(linhas[j] ?? '')) largura = Number(linhas[j++]);
     const descricao = linhas[j] ?? '';
-    const entrega = descricao.match(new RegExp(DATA.source + '(?!.*' + DATA.source + ')'));
     const codigo = m[1];
     if (largura == null && larguraNaLista[codigo] != null) largura = Number(larguraNaLista[codigo]);
-    itens.push({
-      codigo, largura, descricao,
-      entrega: entrega ? paraISO(entrega[1], entrega[2], entrega[3]) : '',
-    });
+    itens.push({ codigo, largura, descricao });
   }
   if (!itens.length) problemas.push('nenhum código MO... encontrado no plano');
 
-  // Prazo de Entrega: a data de entrega mais cedo entre os itens
-  const prazos = itens.map(i => i.entrega).filter(Boolean).sort();
+  // Prazo de Entrega: a data mais cedo da tabela dos itens (entre "P. Liquido" e "Cortes";
+  // no modelo novo a data às vezes cai na linha de baixo do item)
+  const prazos = [];
+  for (const l of linhas.filter((_, k) => naTabela(k))) {
+    for (const d of l.matchAll(new RegExp(DATA.source, 'g'))) prazos.push(paraISO(d[1], d[2], d[3]));
+  }
+  prazos.sort();
   const prazo = prazos[0] ?? '';
-  if (itens.length && !prazo) problemas.push('não achei a data de entrega');
+  const prazoConferir = [];
+  if (itens.length && !prazo) prazoConferir.push('o plano não traz data de entrega');
+  if (prazo && dataPlano && prazo < dataPlano) prazoConferir.push('a entrega no plano é antes da data do plano');
 
   const { tipo, duvidas } = tipoDoPlano(itens, larguraBobina);
   return {
@@ -110,6 +129,7 @@ function lerPlano(texto, larguraNaLista = {}) {
     prazo,                          // coluna D
     tipo_corte: tipo,               // coluna E
     tipo_corte_conferir: duvidas,   // se tiver algo: coluna E em amarelo, com comentário
+    prazo_conferir: prazoConferir,  // se tiver algo: coluna D em amarelo, com comentário
     peso,                           // coluna G
     itens: [...new Set(itens.map(i => i.codigo))], // colunas J, K, L...
     largura_bobina: larguraBobina,

@@ -145,6 +145,10 @@ flowchart LR
 - **Sem linha repetida:** plano que já está na planilha (mesma data, bobina, lote e item) é reconhecido e não é lançado de novo.
 - **Mês novo:** a aba é criada sozinha, copiando o formato e o quadro de resumo do mês anterior.
 - **Planilha aberta por alguém:** nada é gravado; o plano entra no minuto seguinte, quando ela estiver livre.
+- **Anexos baixados em .zip** (o "baixar tudo" do e-mail): o arquivo é aberto numa pasta à parte, sem mexer na pasta do PCP; o mesmo plano solto e dentro do .zip conta uma vez só.
+- **Dois modelos de plano** lidos (com e sem "mm" na largura, datas com e sem zero, bobina com código de rolo, peso com vírgula); prazo ausente ou anterior à data do plano fica 🟡 para conferir.
+- **Total do quadro de resumo** das abas novas conta todos os planos do mês.
+- **Simulação de um dia real:** 15 arquivos de um dia (12 PDFs e 3 .zip) viraram 28 linhas, com 12 cópias repetidas reconhecidas. Em 178 planos de dois meses, todos tiveram bobina, lote, peso e itens lidos.
 
 ## ⚙️ Como funciona (cadastro completo)
 
@@ -234,7 +238,7 @@ Decisões registradas em [`docs/decisoes/`](docs/decisoes/).
 - [x] Resultado separado em pastas, com relatório do que falta cadastrar
 - [x] Fluxo publicado, vigiando a pasta continuamente
 - [x] Planilha de acompanhamento preenchida a partir da pasta de planos, com tipo do corte e alerta amarelo
-- [ ] Planilha de acompanhamento ligada na planilha em uso
+- [x] Planilha de acompanhamento ligada na planilha em uso
 - [ ] Aviso ativo para quem recebe o plano (hoje o resultado é visto na pasta)
 - [ ] Aviso por e-mail com conta própria das automações
 - [ ] Itens com dois comprimentos (trapézio) e segunda operação
@@ -271,6 +275,7 @@ Decisões registradas em [`docs/decisoes/`](docs/decisoes/).
 | 2026-12-01 | Fluxo de conferência e cadastro montado e testado em cópia da lista de numeração |
 | 2026-12-03 | Leitor de planos pela pasta da rede: disparo automático, resultado em pastas com relatório, fluxo publicado e testado com plano fictício |
 | 2026-12-03 | Planilha de acompanhamento de planos: busca periódica na pasta do PCP, regra do tipo do corte com alerta amarelo, aba do mês criada sozinha; testada em cópia com 26 planos reais |
+| 2026-12-03 | Planilha de planos ligada: .zip do e-mail, modelo novo de plano, Total do resumo corrigido; simulação de um dia inteiro com 28 planos |
 
 ## 🎯 Competências
 Automação de processos com **n8n** · extração de dados de PDF · expressões regulares · integração entre ferramentas (n8n ↔ PowerShell ↔ Excel) · desenho de fluxos com conferência humana.

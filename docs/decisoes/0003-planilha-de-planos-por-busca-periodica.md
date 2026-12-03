@@ -1,6 +1,6 @@
 # 0003 — Planilha de acompanhamento preenchida a partir da pasta de planos do PCP
 
-**Data:** 2026-12-03 · **Situação:** aceita (testada em cópia; ligar na planilha real depende de aprovação)
+**Data:** 2026-12-03 · **Situação:** aceita (ligada na planilha em uso em 2026-12-03)
 
 ## Contexto
 O PCP guarda os planos de corte do cliente numa árvore de pastas por ano, mês e dia, com
@@ -29,9 +29,13 @@ jeito de trabalhar.
   de novo no minuto seguinte. O registro só é escrito depois de a planilha ser salva.
 - **Sem linha repetida:** um plano com a mesma data, bobina, lote e pelo menos um item em comum
   com uma linha existente é anotado como "já estava na planilha" e não é lançado.
+- **.zip** (o "baixar tudo" do e-mail salva assim): aberto numa pasta do lado da automação,
+  nunca na pasta do PCP; a pasta com o nome do .zip marca que ele já foi aberto.
+- Na aba nova, o **Total** do quadro de resumo passa a contar `B2:B1000` / `G2:G1000`
+  (nas abas antigas ele apontava para linhas vazias e dava `#DIV/0!`).
 
 ## Consequências
-- O PCP só precisa salvar o PDF original (não escaneado, não compactado) em qualquer subpasta,
+- O PCP só precisa salvar o PDF original (não escaneado; solto ou em .zip) em qualquer subpasta,
   parar de digitar os planos e completar o que ficar amarelo ou vazio (tipo do corte duvidoso,
   observação).
 - Plano corrigido salvo de novo com outra data ou outros itens vira uma linha nova.

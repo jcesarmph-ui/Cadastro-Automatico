@@ -64,6 +64,15 @@ function Achar-OuCriarAba($livro, [datetime]$d) {
     $faixa.ClearComments() | Out-Null
     $faixa.Interior.ColorIndex = $SEM_COR
     $nova.Cells.Item(1, 23).Value2 = [string]('Prazo de entrega em ' + $MESES[$d.Month - 1])   # W1
+    # Total do quadro de resumo: nas abas antigas conta linhas vazias (B239:B251) e da #DIV/0!.
+    # Na aba nova passa a contar todos os planos do mes (pedido do usuario em 2026-12-03).
+    for ($lr = 2; $lr -le 60; $lr++) {
+        if ((Texto $nova.Cells.Item($lr, 23).Text) -eq 'Total') {
+            $nova.Cells.Item($lr, 26).Formula = '=COUNTA(B2:B1000)'   # Z: quantidade de planos
+            $nova.Cells.Item($lr, 28).Formula = '=SUM(G2:G1000)'      # AB: kg
+            break
+        }
+    }
     return $nova
 }
 
@@ -148,8 +157,9 @@ try {
             Marcar $c.Item($r, 5) $avisosTipo
         }
         if (@($p.problemas).Count -gt 0) { Marcar $c.Item($r, 2) @($p.problemas) }
+        if (@($p.prazo_conferir).Count -gt 0) { Marcar $c.Item($r, 4) @($p.prazo_conferir) }
 
-        $sit = if ($avisosTipo.Count -gt 0 -or @($p.problemas).Count -gt 0) { 'LANCADO - CONFERIR AMARELO' } else { 'LANCADO' }
+        $sit = if ($avisosTipo.Count -gt 0 -or @($p.problemas).Count -gt 0 -or @($p.prazo_conferir).Count -gt 0) { 'LANCADO - CONFERIR AMARELO' } else { 'LANCADO' }
         $resultado += [pscustomobject]@{ arquivo = $p.arquivo; situacao = $sit; aba = $aba.Name; linha = $r }
     }
     $livro.Save()
