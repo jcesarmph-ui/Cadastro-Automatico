@@ -9,10 +9,12 @@
 // Data com ou sem zero na frente ("05/03/2026" ou "24/9/2026": o modelo de plano mudou em 2026)
 const DATA = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/;
 
-// "2.566,00" -> 2566 ; "1290" -> 1290
+// "2.566,00" -> 2566 ; "1.000" -> 1000 (layout de dez/2026) ; "1290" -> 1290
 function numeroBR(t) {
   const s = String(t);
-  return Number(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s);
+  if (/,/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ''));
+  return Number(s);
 }
 
 function paraISO(dd, mm, aaaa) {
@@ -58,27 +60,37 @@ function tipoDoPlano(itens, larguraBobina) {
 }
 
 function lerPlano(texto, larguraNaLista = {}) {
-  const linhas = String(texto).split('\n').map(l => l.trim());
+  // "(2 montagens)" no meio da linha da bobina (layout de dez/2026) atrapalha a leitura: sai
+  const linhas = String(texto).split('\n')
+    .map(l => l.replace(/\(\s*\d+\s+montage(m|ns)\s*\)/i, ' ').replace(/\s+/g, ' ').trim());
   const problemas = [];
 
   // Cabeçalho: "BB-4642 533152/001 684036 1000 2500" = bobina, lote IEB, OV-Benef, largura, peso
   // (às vezes falta o lote IEB: "RL-9688 5330140301 240 1290")
   let bobina = '', lote = '', larguraBobina = null, peso = null;
   // (a bobina às vezes é um rolo com código MO: "MORL1532 540004001 368 mm 4480")
-  const cab = linhas.find(l => /^([A-Z]{2,4}-\d+|MO[A-Z]{1,3}P?\d{3,5})\s+\S+\s+.*\d+(\s+mm)?\s+[\d.,]+$/i.test(l));
+  // Layout de dez/2026: a entrega vem no fim da linha da bobina:
+  //   "BB-4642 563345/001 1844060 1.000 8.030 07/12/2026"
+  // (linha com "%" é item, não bobina)
+  let entregaCab = '';
+  const kCab = linhas.findIndex(l => !/%/.test(l) &&
+    /^([A-Z]{2,4}-\d+|MO[A-Z]{1,3}P?\d{3,5})\s+\S+\s+.*\d+(\s+mm)?\s+[\d.,]+(\s+\d{1,2}\/\d{1,2}\/\d{4})?$/i.test(l));
+  const cab = kCab >= 0 ? linhas[kCab] : null;
   if (cab) {
     // alguns planos escrevem a largura com "mm" ("BB-2044 557912/001 508381 1200 mm 13240")
     const p = cab.split(/\s+/).filter(x => !/^mm$/i.test(x));
+    const d = p[p.length - 1].match(DATA);
+    if (d) { entregaCab = paraISO(d[1], d[2], d[3]); p.pop(); }
     bobina = p[0];
     peso = numeroBR(p[p.length - 1]);
-    larguraBobina = Number(p[p.length - 2]);
+    larguraBobina = numeroBR(p[p.length - 2]);
     lote = p[p.length - 3];
   } else {
     problemas.push('não achei a linha da bobina (BOBINA / LOTE / OV / Largura / Peso)');
   }
 
-  // Tabela dos itens: entre "P. Liquido" e "Cortes"
-  const iIni = linhas.findIndex(l => /P\. ?Liquido/i.test(l));
+  // Tabela dos itens: entre "P. Liquido" (ou "P. líquido (kg)") e "Cortes"
+  const iIni = linhas.findIndex(l => /P\. ?l[ií]quido/i.test(l));
   const iFim = linhas.findIndex((l, k) => k > iIni && /^Cortes/i.test(l));
   const naTabela = k => iIni >= 0 && k > iIni && (iFim < 0 || k < iFim);
 
@@ -90,6 +102,13 @@ function lerPlano(texto, larguraNaLista = {}) {
   if (kData >= 0) {
     const m = linhas[kData].match(DATA);
     dataPlano = paraISO(m[1], m[2], m[3]);
+  } else if (kCab > 0) {
+    // layout de dez/2026: a data do plano fica no fim da linha do material, antes da bobina
+    // ("MS50002 LAC340Y410T 2,00 mm 1.000 mm 03/12/2026")
+    for (const l of linhas.slice(0, kCab)) {
+      const m = l.match(DATA);
+      if (m) { dataPlano = paraISO(m[1], m[2], m[3]); break; }
+    }
   }
   if (!dataPlano) problemas.push('não achei a data do plano');
 
@@ -97,12 +116,16 @@ function lerPlano(texto, larguraNaLista = {}) {
   // Linhas sem código MO (ex.: "FITA FINA") não são itens do cliente e ficam de fora.
   const itens = [];
   for (let i = 0; i < linhas.length; i++) {
-    const m = linhas[i].match(/^(MO[A-Z]{1,3}P?\d{3,5})(?:\s+(\d+))?$/);
+    if (i === kCab) continue;   // bobina com código MO não é item
+    // layout de dez/2026: tudo numa linha só ("MORL4586 165 ROLO ACO ... 4 66% 5.300")
+    // (largura acima de 999 vem com ponto: "MOBL0141 1.140 BL.RE...")
+    const numaLinha = linhas[i].match(/^(MO[A-Z]{1,3}P?\d{3,5})\s+(\d{1,3}(?:\.\d{3})*)\s+(\D.*)$/);
+    const m = numaLinha ?? linhas[i].match(/^(MO[A-Z]{1,3}P?\d{3,5})(?:\s+(\d+))?$/);
     if (!m) continue;
-    let largura = m[2] ? Number(m[2]) : null;
+    let largura = m[2] ? numeroBR(m[2]) : null;
     let j = i + 1;
-    if (largura == null && /^\d+$/.test(linhas[j] ?? '')) largura = Number(linhas[j++]);
-    const descricao = linhas[j] ?? '';
+    if (!numaLinha && largura == null && /^\d+$/.test(linhas[j] ?? '')) largura = Number(linhas[j++]);
+    const descricao = numaLinha ? m[3] : (linhas[j] ?? '');
     const codigo = m[1];
     if (largura == null && larguraNaLista[codigo] != null) largura = Number(larguraNaLista[codigo]);
     itens.push({ codigo, largura, descricao });
@@ -115,6 +138,8 @@ function lerPlano(texto, larguraNaLista = {}) {
   for (const l of linhas.filter((_, k) => naTabela(k))) {
     for (const d of l.matchAll(new RegExp(DATA.source, 'g'))) prazos.push(paraISO(d[1], d[2], d[3]));
   }
+  // layout de dez/2026: a entrega fica na linha da bobina, não na tabela
+  if (!prazos.length && entregaCab) prazos.push(entregaCab);
   prazos.sort();
   const prazo = prazos[0] ?? '';
   const prazoConferir = [];
