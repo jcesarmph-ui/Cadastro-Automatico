@@ -1,0 +1,336 @@
+{
+  "name": "Planilha de planos Fornecedor (teste)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "c3000000-0000-4000-8000-000000000001",
+      "name": "A cada minuto",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/usuario/Projetos/FICHA DE CADASTRO AUTOMATICA/n8n/planilha_planos/procurar_planos_novos.ps1\" -Config \"C:/Users/usuario/Projetos/FICHA DE CADASTRO AUTOMATICA/dados/teste_planilha/config_teste.json\""
+      },
+      "id": "c3000000-0000-4000-8000-000000000002",
+      "name": "Procurar PDFs novos",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "notes": "Qualquer subpasta e qualquer nome de arquivo. Ignora o que já está no registro."
+    },
+    {
+      "parameters": {
+        "jsCode": "// O script devolve uma lista JSON de PDFs novos: cada PDF vira um item.\n// Lista vazia = nada novo: o fluxo para aqui até a próxima rodada.\nconst saida = String($json.stdout ?? '').trim();\nconst lista = saida ? JSON.parse(saida) : [];\nreturn (Array.isArray(lista) ? lista : [lista]).map(x => ({ json: { caminho: x.caminho } }));\n"
+      },
+      "id": "c3000000-0000-4000-8000-000000000003",
+      "name": "Separar os planos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $json.caminho }}",
+        "options": {}
+      },
+      "id": "c3000000-0000-4000-8000-000000000004",
+      "name": "Abrir os planos",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "c3000000-0000-4000-8000-000000000005",
+      "name": "Ler texto do PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "//servidor/Empresa/ENGENHARIA/Códigos - Clientes e Empresa/030 - FORNECEDOR/Lista de Numeração Bobina Mãe e Filha - FORNECEDOR.xls",
+        "options": {}
+      },
+      "id": "c3000000-0000-4000-8000-000000000006",
+      "name": "Abrir Lista Fornecedor (só leitura)",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        220,
+        220
+      ],
+      "executeOnce": true,
+      "notes": "Só para achar a largura de item que o PDF não traz. Nada é gravado nela."
+    },
+    {
+      "parameters": {
+        "operation": "xls",
+        "options": {
+          "sheetName": "Lista de Numeração-Bobina Filha"
+        }
+      },
+      "id": "c3000000-0000-4000-8000-000000000007",
+      "name": "Ler Bobina Filha",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lê o texto de UM plano de corte da Fornecedor (como o bloco \"Extract from File\" do n8n devolve)\n// e monta a linha da planilha \"Planos Fornecedor.xlsx\".\n// Este arquivo é colado dentro do bloco Code do n8n pelo montador (montar_fluxo_planilha.js)\n// e também é usado pelos testes (testes/testar_ler_plano.js).\n//\n// larguraNaLista: { 'MOBL0044': 1040, ... } — largura de cada código na Lista de Numeração\n// (usada quando o PDF não traz a largura do item).\n\nconst DATA = /\\b(\\d{2})\\/(\\d{2})\\/(\\d{4})\\b/;\n\nfunction paraISO(dd, mm, aaaa) {\n  return `${aaaa}-${mm}-${dd}`;\n}\n\n// Regra do Tipo do Corte para UM item (regra passada pelo PCP em 2026-12-03):\n//  - rolo (MORL...)                          -> CL1\n//  - trapézio                                -> CL+CT1+GL2\n//  - blank/chapa: largura até 550 mm -> CT3, acima -> CT1\n//  - bobina JÁ na largura do item: não passa no CL, vai direto para o CT\nfunction tipoDoItem(item, larguraBobina) {\n  if (item.largura == null) {\n    return { partes: [], duvida: `largura do ${item.codigo} não está no plano nem na Lista de Numeração` };\n  }\n  const direto = larguraBobina != null && item.largura === larguraBobina;\n  if (/TRAP/i.test(item.descricao)) {\n    return direto\n      ? { partes: ['CT1', 'GL2'], duvida: `trapézio ${item.codigo} com a bobina já na largura (${item.largura} mm): conferir` }\n      : { partes: ['CL', 'CT1', 'GL2'] };\n  }\n  if (item.codigo[2] === 'R') return { partes: ['CL'] };\n  const ct = item.largura <= 550 ? 'CT3' : 'CT1';\n  return { partes: direto ? [ct] : ['CL', ct] };\n}\n\n// Junta os itens do plano num Tipo do Corte só (ex.: rolo + blank -> CL+CT3)\nfunction tipoDoPlano(itens, larguraBobina) {\n  const partes = new Set();\n  const duvidas = [];\n  for (const item of itens) {\n    const t = tipoDoItem(item, larguraBobina);\n    t.partes.forEach(p => partes.add(p));\n    if (t.duvida) duvidas.push(t.duvida);\n  }\n  const cts = ['CT1', 'CT3'].filter(c => partes.has(c));\n  if (cts.length > 1) duvidas.push('itens vão para máquinas diferentes (CT1 e CT3): conferir');\n  if (!partes.size) return { tipo: '', duvidas };\n  if (partes.size === 1 && partes.has('CL')) return { tipo: 'CL1', duvidas };\n  const tipo = [partes.has('CL') ? 'CL' : null, ...cts, partes.has('GL2') ? 'GL2' : null]\n    .filter(Boolean).join('+');\n  return { tipo, duvidas };\n}\n\nfunction lerPlano(texto, larguraNaLista = {}) {\n  const linhas = String(texto).split('\\n').map(l => l.trim());\n  const problemas = [];\n\n  // Cabeçalho: \"BB-4642 533152/001 684036 1000 2500\" = bobina, lote IEB, OV-Benef, largura, peso\n  // (às vezes falta o lote IEB: \"RL-9688 5330140301 240 1290\")\n  let bobina = '', lote = '', larguraBobina = null, peso = null;\n  const cab = linhas.find(l => /^(BB|RL|BBA|BBP|[A-Z]{2,3})-\\d+\\s+\\S+\\s+.*\\d+\\s+\\d+$/.test(l));\n  if (cab) {\n    const p = cab.split(/\\s+/);\n    bobina = p[0];\n    peso = Number(p[p.length - 1]);\n    larguraBobina = Number(p[p.length - 2]);\n    lote = p[p.length - 3];\n  } else {\n    problemas.push('não achei a linha da bobina (BOBINA / LOTE / OV / Largura / Peso)');\n  }\n\n  // Data do plano: a única linha que tem só uma data (as datas de entrega ficam nas linhas dos itens).\n  // A posição dela muda de um PDF para outro.\n  let dataPlano = '';\n  const linhaData = linhas.find(l => new RegExp('^' + DATA.source + '$').test(l));\n  if (linhaData) {\n    const m = linhaData.match(DATA);\n    dataPlano = paraISO(m[1], m[2], m[3]);\n  }\n  if (!dataPlano) problemas.push('não achei a data do plano');\n\n  // Itens: \"MORL0790 532\" (a largura pode vir na linha de baixo) e, depois, a descrição\n  const itens = [];\n  for (let i = 0; i < linhas.length; i++) {\n    const m = linhas[i].match(/^(MO[A-Z]{1,3}P?\\d{3,5})(?:\\s+(\\d+))?$/);\n    if (!m) continue;\n    let largura = m[2] ? Number(m[2]) : null;\n    let j = i + 1;\n    if (largura == null && /^\\d+$/.test(linhas[j] ?? '')) largura = Number(linhas[j++]);\n    const descricao = linhas[j] ?? '';\n    const entrega = descricao.match(new RegExp(DATA.source + '(?!.*' + DATA.source + ')'));\n    const codigo = m[1];\n    if (largura == null && larguraNaLista[codigo] != null) largura = Number(larguraNaLista[codigo]);\n    itens.push({\n      codigo, largura, descricao,\n      entrega: entrega ? paraISO(entrega[1], entrega[2], entrega[3]) : '',\n    });\n  }\n  if (!itens.length) problemas.push('nenhum código MO... encontrado no plano');\n\n  // Prazo de Entrega: a data de entrega mais cedo entre os itens\n  const prazos = itens.map(i => i.entrega).filter(Boolean).sort();\n  const prazo = prazos[0] ?? '';\n  if (itens.length && !prazo) problemas.push('não achei a data de entrega');\n\n  const { tipo, duvidas } = tipoDoPlano(itens, larguraBobina);\n  return {\n    data_plano: dataPlano,          // coluna A\n    bobina,                         // coluna B\n    lote,                           // coluna C\n    prazo,                          // coluna D\n    tipo_corte: tipo,               // coluna E\n    tipo_corte_conferir: duvidas,   // se tiver algo: coluna E em amarelo, com comentário\n    peso,                           // coluna G\n    itens: [...new Set(itens.map(i => i.codigo))], // colunas J, K, L...\n    largura_bobina: larguraBobina,\n    problemas,\n  };\n}\n\n\n\n// ---------- daqui para baixo: só no n8n ----------\n// Largura de cada código na Lista de Numeração (para item sem largura no PDF)\nconst larguraNaLista = {};\nfor (const linha of $('Ler Bobina Filha').all()) {\n  const chaves = Object.keys(linha.json);\n  const kCodigo = chaves.find(k => /FORNECEDOR/i.test(k)) ?? chaves[0];\n  const kLargura = chaves.find(k => /^Largura/i.test(k));\n  const codigo = String(linha.json[kCodigo] ?? '').trim().toUpperCase();\n  const largura = Number(String(linha.json[kLargura] ?? '').replace(',', '.'));\n  if (codigo && largura) larguraNaLista[codigo] = largura;\n}\n\n// Cada PDF lido vira uma linha da planilha (mesma ordem dos blocos anteriores)\nconst caminhos = $('Separar os planos').all().map(i => i.json.caminho);\nconst textos = $('Ler texto do PDF').all().map(i => i.json.text ?? '');\nconst fila = textos.map((texto, i) => ({ arquivo: caminhos[i], ...lerPlano(texto, larguraNaLista) }));\nreturn [{ json: { quantos: fila.length, fila: JSON.stringify(fila) } }];\n"
+      },
+      "id": "c3000000-0000-4000-8000-000000000008",
+      "name": "Montar linhas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "fila",
+        "options": {
+          "fileName": "fila.json"
+        }
+      },
+      "id": "c3000000-0000-4000-8000-000000000009",
+      "name": "Preparar arquivo",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "C:/Users/usuario/Projetos/FICHA DE CADASTRO AUTOMATICA/dados/teste_planilha/fila.json",
+        "options": {}
+      },
+      "id": "c3000000-0000-4000-8000-000000000010",
+      "name": "Salvar fila",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/usuario/Projetos/FICHA DE CADASTRO AUTOMATICA/n8n/planilha_planos/gravar_na_planilha.ps1\" -Config \"C:/Users/usuario/Projetos/FICHA DE CADASTRO AUTOMATICA/dados/teste_planilha/config_teste.json\" -Fila \"C:/Users/usuario/Projetos/FICHA DE CADASTRO AUTOMATICA/dados/teste_planilha/fila.json\""
+      },
+      "id": "c3000000-0000-4000-8000-000000000011",
+      "name": "Gravar na planilha",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        220
+      ],
+      "notes": "Pelo Excel. Planilha aberta por alguém = não grava e tenta de novo no próximo minuto."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mostra o que aconteceu com cada plano (aparece na tela de execuções do n8n)\nconst r = JSON.parse(String($json.stdout ?? '{}').trim() || '{}');\nif (r.situacao !== 'gravado') return [{ json: r }];\nreturn r.planos.map(p => ({ json: p }));\n"
+      },
+      "id": "c3000000-0000-4000-8000-000000000012",
+      "name": "Resumo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c3000000-0000-4000-8000-000000000013",
+      "name": "Testar agora",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -160
+      ]
+    }
+  ],
+  "connections": {
+    "A cada minuto": {
+      "main": [
+        [
+          {
+            "node": "Procurar PDFs novos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procurar PDFs novos": {
+      "main": [
+        [
+          {
+            "node": "Separar os planos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar os planos": {
+      "main": [
+        [
+          {
+            "node": "Abrir os planos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Abrir os planos": {
+      "main": [
+        [
+          {
+            "node": "Ler texto do PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler texto do PDF": {
+      "main": [
+        [
+          {
+            "node": "Abrir Lista Fornecedor (só leitura)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Abrir Lista Fornecedor (só leitura)": {
+      "main": [
+        [
+          {
+            "node": "Ler Bobina Filha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler Bobina Filha": {
+      "main": [
+        [
+          {
+            "node": "Montar linhas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar linhas": {
+      "main": [
+        [
+          {
+            "node": "Preparar arquivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar arquivo": {
+      "main": [
+        [
+          {
+            "node": "Salvar fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar fila": {
+      "main": [
+        [
+          {
+            "node": "Gravar na planilha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar na planilha": {
+      "main": [
+        [
+          {
+            "node": "Resumo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testar agora": {
+      "main": [
+        [
+          {
+            "node": "Procurar PDFs novos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "id": "PlanPlanosTeste1"
+}

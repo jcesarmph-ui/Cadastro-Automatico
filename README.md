@@ -20,7 +20,7 @@ sozinho em segundos e separado em *já cadastrado* ou *precisa cadastrar*.
 ---
 
 ## 🧭 Navegação
-[Visão Geral](#-visão-geral) · [Leitor de planos](#-leitor-de-planos-pela-pasta-da-rede) · [Cadastro completo](#️-como-funciona-cadastro-completo) · [Regras de leitura](#-regras-de-leitura-do-plano) · [Arquitetura](#️-arquitetura) · [Roteiro](#️-roteiro) · [Histórico](#-histórico)
+[Visão Geral](#-visão-geral) · [Leitor de planos](#-leitor-de-planos-pela-pasta-da-rede) · [Planilha de planos](#-planilha-de-acompanhamento-de-planos) · [Cadastro completo](#️-como-funciona-cadastro-completo) · [Regras de leitura](#-regras-de-leitura-do-plano) · [Arquitetura](#️-arquitetura) · [Roteiro](#️-roteiro) · [Histórico](#-histórico)
 
 ## 🔎 Visão Geral
 
@@ -95,6 +95,56 @@ Já cadastrados: MOBL0157 (30-725)
 - **Vários códigos no mesmo plano:** cada um é conferido; os já cadastrados aparecem com o número da lista.
 - **Lista de numeração intocada:** a planilha original é aberta só para leitura.
 - **Sempre ligado:** o fluxo fica publicado no n8n e vigia a pasta continuamente; plano salvo com o PC desligado é conferido quando ele volta.
+
+## 📊 Planilha de acompanhamento de planos
+
+Os planos que o PCP salva na pasta do dia viram, sozinhos, uma linha na planilha mensal de
+acompanhamento: data do plano, bobina, lote, prazo de entrega, tipo do corte, peso e itens.
+A pasta pode ter **qualquer nome e qualquer subpasta**; os dados saem de dentro do PDF.
+
+```mermaid
+flowchart LR
+    A[🧑‍💼 PCP salva os PDFs<br/>na pasta do dia] --> B{🔁 a cada minuto:<br/>PDF novo?}
+    B -- não --> B
+    B -- sim --> C[📄 lê o texto<br/>de cada plano]
+    C --> D[📐 regra do<br/>tipo do corte]
+    D --> E{📊 planilha<br/>aberta?}
+    E -- sim --> B
+    E -- não --> F[✍️ uma linha por plano<br/>na aba do mês]
+    F --> G[🗂️ registro do<br/>que foi lançado]
+```
+
+| Coluna | De onde vem |
+|---|---|
+| Recebimento do plano | Data impressa no plano |
+| Bobina / Lote | Cabeçalho do plano (bobina e OV) |
+| Prazo de entrega | Entrega mais cedo entre os itens |
+| Tipo do corte | Regra abaixo (em **amarelo, com comentário**, quando não há certeza) |
+| Dias úteis para entrega | Fórmula da própria planilha |
+| Peso do plano | Peso da bobina no cabeçalho |
+| Itens | Códigos do plano, na ordem em que aparecem |
+
+<details>
+<summary><b>Regra do tipo do corte</b></summary>
+
+| Situação | Tipo |
+|---|---|
+| Rolo | CL1 |
+| Blank ou chapa até 550 mm de largura | CL+CT3 |
+| Blank ou chapa acima de 550 mm | CL+CT1 |
+| Bobina já na largura do item | direto para o CT (sem CL) |
+| Trapézio | CL+CT1+GL2 |
+| Trapézio com a bobina já na largura | CT1+GL2 🟡 |
+| Itens do mesmo plano em máquinas diferentes (CT1 e CT3) | as duas 🟡 |
+| Largura do item fora do plano e da lista de numeração | vazio 🟡 |
+
+</details>
+
+- **Conferido com planos reais:** num dia com 26 planos, 22 linhas saíram idênticas às digitadas
+  à mão; nas outras 4, a regra do tipo do corte apontou divergência (3 delas marcadas em amarelo).
+- **Sem linha repetida:** plano que já está na planilha (mesma data, bobina, lote e item) é reconhecido e não é lançado de novo.
+- **Mês novo:** a aba é criada sozinha, copiando o formato e o quadro de resumo do mês anterior.
+- **Planilha aberta por alguém:** nada é gravado; o plano entra no minuto seguinte, quando ela estiver livre.
 
 ## ⚙️ Como funciona (cadastro completo)
 
@@ -183,6 +233,8 @@ Decisões registradas em [`docs/decisoes/`](docs/decisoes/).
 - [x] Conferência automática ao salvar o plano numa pasta da rede, sem clique
 - [x] Resultado separado em pastas, com relatório do que falta cadastrar
 - [x] Fluxo publicado, vigiando a pasta continuamente
+- [x] Planilha de acompanhamento preenchida a partir da pasta de planos, com tipo do corte e alerta amarelo
+- [ ] Planilha de acompanhamento ligada na planilha em uso
 - [ ] Aviso ativo para quem recebe o plano (hoje o resultado é visto na pasta)
 - [ ] Aviso por e-mail com conta própria das automações
 - [ ] Itens com dois comprimentos (trapézio) e segunda operação
@@ -201,6 +253,12 @@ Decisões registradas em [`docs/decisoes/`](docs/decisoes/).
 │   ├── conferir_plano_fornecedor.json   # fluxo completo do n8n (com cadastro)
 │   ├── montar_cadastro.js             # bloco Code: separa medidas e tolerâncias
 │   ├── cadastrar_fornecedor.ps1         # grava os itens novos na planilha pelo Excel
+│   ├── planilha_planos/               # planilha de acompanhamento de planos
+│   │   ├── ler_plano.js               # lê o plano e aplica a regra do tipo do corte
+│   │   ├── procurar_planos_novos.ps1  # acha PDFs novos em qualquer subpasta
+│   │   ├── gravar_na_planilha.ps1     # lança as linhas pelo Excel (aba do mês, amarelo, registro)
+│   │   └── montar_fluxo_planilha.js   # monta o .json do fluxo
+│   ├── testes/                        # leitura do PDF igual à do n8n e conferência com a planilha
 │   ├── ligar_n8n.sh
 │   └── ligar_n8n_escondido.vbs        # liga o n8n sem janela na inicialização do Windows
 └── docs/decisoes/                     # decisões de arquitetura (ADR)
@@ -212,6 +270,7 @@ Decisões registradas em [`docs/decisoes/`](docs/decisoes/).
 |---|---|
 | 2026-12-01 | Fluxo de conferência e cadastro montado e testado em cópia da lista de numeração |
 | 2026-12-03 | Leitor de planos pela pasta da rede: disparo automático, resultado em pastas com relatório, fluxo publicado e testado com plano fictício |
+| 2026-12-03 | Planilha de acompanhamento de planos: busca periódica na pasta do PCP, regra do tipo do corte com alerta amarelo, aba do mês criada sozinha; testada em cópia com 26 planos reais |
 
 ## 🎯 Competências
 Automação de processos com **n8n** · extração de dados de PDF · expressões regulares · integração entre ferramentas (n8n ↔ PowerShell ↔ Excel) · desenho de fluxos com conferência humana.
