@@ -132,7 +132,7 @@ try {
             if ($p.prazo) { $p.prazo = [datetime]::ParseExact($p.prazo, 'yyyy-MM-dd', $null).AddDays($dias).ToString('yyyy-MM-dd') }
         }
         if (-not $p.data_plano -or (-not $p.bobina -and @($p.itens).Count -eq 0)) {
-            $resultado += [pscustomobject]@{ arquivo = $p.arquivo; situacao = 'IGNORADO (nao parece plano de corte)'; aba = ''; linha = '' }
+            $resultado += [pscustomobject]@{ arquivo = $p.arquivo; situacao = $(if ($p.ilegivel) { 'IGNORADO (PDF ilegivel)' } else { 'IGNORADO (nao parece plano de corte)' }); aba = ''; linha = '' }
             continue
         }
         $data = [datetime]::ParseExact($p.data_plano, 'yyyy-MM-dd', $null)

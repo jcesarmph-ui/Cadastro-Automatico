@@ -40,3 +40,13 @@ jeito de trabalhar.
   observação).
 - Plano corrigido salvo de novo com outra data ou outros itens vira uma linha nova.
 - O Excel precisa estar instalado no PC que roda o n8n (mesma limitação da ADR 0001).
+
+## Lote de vários planos de uma vez (QA de 2026-12-08)
+- A mesma rodada lê **todos** os PDFs novos (até 40 por minuto; o que passar disso entra na rodada seguinte)
+  e grava **tudo de uma vez**, com uma única abertura do Excel.
+- Testado com 35 arquivos juntos (soltos e em subpasta, com repetidos, cópia do mesmo plano com outro nome
+  e um PDF estragado): cada plano vira uma linha na ordem certa, repetidos viram "já estava na planilha" e
+  nada é lançado duas vezes ao rodar de novo.
+- **Defeito achado e corrigido:** um PDF estragado derrubava o lote inteiro (e, tentando de novo a cada
+  minuto, nenhum plano entrava). Agora o PDF ilegível é pulado, anotado no registro como
+  "IGNORADO (PDF ilegivel)" e os demais entram.

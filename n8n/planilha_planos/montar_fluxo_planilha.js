@@ -38,8 +38,16 @@ for (const linha of $('Ler Bobina Filha').all()) {
 
 // Cada PDF lido vira uma linha da planilha (mesma ordem dos blocos anteriores)
 const caminhos = $('Separar os planos').all().map(i => i.json.caminho);
-const textos = $('Ler texto do PDF').all().map(i => i.json.text ?? '');
-const fila = textos.map((texto, i) => ({ arquivo: caminhos[i], ...lerPlano(texto, larguraNaLista) }));
+// PDF que o n8n não conseguiu abrir/ler (estragado, protegido…) vem como item com "error":
+// vira "ilegivel" e não derruba os outros planos do lote
+const lidos = $('Ler texto do PDF').all();
+const fila = caminhos.map((arquivo, i) => {
+  const it = lidos[i]?.json;
+  if (!it || it.error || typeof it.text !== 'string') {
+    return { arquivo, ilegivel: true, data_plano: '', bobina: '', itens: [], problemas: ['PDF ilegível'] };
+  }
+  return { arquivo, ...lerPlano(it.text, larguraNaLista) };
+});
 return [{ json: { quantos: fila.length, fila: JSON.stringify(fila) } }];
 `;
 
@@ -70,8 +78,10 @@ const nos = [
     { notes: 'Qualquer subpasta e qualquer nome de arquivo. Ignora o que já está no registro.' }),
   no('Separar os planos', 'n8n-nodes-base.code', 2, { jsCode: separar }),
   no('Abrir os planos', 'n8n-nodes-base.readWriteFile', 1,
-    { operation: 'read', fileSelector: '={{ $json.caminho }}', options: {} }),
-  no('Ler texto do PDF', 'n8n-nodes-base.extractFromFile', 1, { operation: 'pdf', options: {} }),
+    { operation: 'read', fileSelector: '={{ $json.caminho }}', options: {} },
+    { onError: 'continueRegularOutput', notes: 'PDF que não abre não derruba o lote.' }),
+  no('Ler texto do PDF', 'n8n-nodes-base.extractFromFile', 1, { operation: 'pdf', options: {} },
+    { onError: 'continueRegularOutput', notes: 'PDF estragado vira item com erro; os outros planos do lote seguem.' }),
   no('Abrir Lista Fornecedor (só leitura)', 'n8n-nodes-base.readWriteFile', 1,
     { operation: 'read', fileSelector: LISTA, options: {} },
     { executeOnce: true, notes: 'Só para achar a largura de item que o PDF não traz. Nada é gravado nela.' }),
