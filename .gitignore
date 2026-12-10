@@ -14,3 +14,5 @@ n8n/resultado.json
 # Instruções locais do Claude Code
 CLAUDE.md
 treino/
+.venv/
+__pycache__/
