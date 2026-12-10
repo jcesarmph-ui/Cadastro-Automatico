@@ -356,9 +356,9 @@ def preencher(ws, v, quem, r):
         put("A41", f"Outras Características: {r['outras']}", len("Outras Características: "))
 
     # Embalagem: só código interno e peso do palete (o resto fica em branco)
-    if not rolo:                              # rolo: sem palete (regra do usuário, 2026-12-10)
-        put("G46", "Madeira")                 # regra do usuário: palete sempre de madeira
-        put("K48", num(v[COL["peso_palete_max"]]))  # Peso máximo por palete: da planilha, se preenchido
+    put("G46", "Madeira")                     # regra do usuário: palete sempre de madeira (rolo também)
+    put("K48", num(v[COL["peso_palete_max"]]))  # Peso máximo por palete: da planilha, se preenchido
+    if not rolo:                              # rolo: sem código nem peso do palete (2026-12-10)
         put("AE46", r.get("palete", ""))
         put("AE47", r.get("palete_peso", ""))
     put("J47", "PLASTICO")                    # proteção da embalagem sempre plástico
