@@ -202,6 +202,46 @@ def nome_do_arquivo(r):
     return "_".join(partes) + ".pdf"
 
 
+NORMAS_YAML = r"C:\Users\usuario\Projetos\Classificação_Automática\dados\normas"
+QUIMICA_CELULA = {"C": "A", "Mn": "D", "P": "G", "S": "J", "Al": "M", "Ni": "P", "Ti": "S",
+                  "V": "V", "Nb": "Y", "Cr": "AB", "B": "AE"}       # coluna de cada elemento
+
+
+def valores_da_norma(arquivo, grau, espessura):
+    """Limites da norma para o grau e a espessura (base da Classificação Automática,
+    já conferida pelo usuário): {'C': {'max': 0.1}, ..., 'LR': {...}, 'AL_LO50': {...}}."""
+    import yaml
+    dados = yaml.safe_load(open(os.path.join(NORMAS_YAML, arquivo), encoding="utf-8"))
+    g = next(x for x in dados["graus"] if x["sigla"] == grau)
+    lim = {k: dict(v) for k, v in g["limites"].items()}
+    for aj in dados.get("ajustes", []):
+        if aj.get("graus") and grau not in aj["graus"]:
+            continue
+        q = aj["quando"]
+        ok = True
+        if "min" in q:
+            ok &= espessura >= q["min"] if q.get("min_inclusivo", True) else espessura > q["min"]
+        if "max" in q:
+            ok &= espessura <= q["max"] if q.get("max_inclusivo", True) else espessura < q["max"]
+        if not ok:
+            continue
+        for chave, ef in aj.get("efeito", {}).items():
+            for lado, delta in ef.items():
+                if chave in lim and lado in lim[chave]:
+                    lim[chave][lado] += delta
+        for chave in aj.get("remover", []):
+            lim.pop(chave, None)
+    return lim
+
+
+def fmt_limite(chave, valor):
+    """0.1 -> '0,10' (P e S com 3 casas, como na norma); inteiros sem casas."""
+    if float(valor).is_integer():
+        return str(int(valor))
+    casas = 3 if chave in ("P", "S") else 2
+    return f"{valor:.{casas}f}".replace(".", ",")
+
+
 def marca(sim):
     return "( X )" if sim else "(      )"
 
@@ -219,9 +259,57 @@ def preencher(ws, v, quem, r):
     if r.get("novo") is not None:
         put("AF3", marca(r["novo"]))
         put("AF4", marca(not r["novo"]))
-    put("A5", f"Especificação: {r['especificacao']}", len("Especificação: "))
-    if r.get("revisao"):
-        # REVISÃO: só identificação + o que mudou (a descrição) + estoque; o resto fica em branco
+    revisao = bool(r.get("revisao"))
+    revisados = r.get("revisado", [])         # ex.: ["DESCRIÇÃO", "NORMA", "QUÍMICA", "MECÂNICA"]
+    nova = "REVISÃO NOVA - " if revisao else ""
+    put("A5", f"{nova}Especificação: {r['especificacao']}", len(f"{nova}Especificação: "))
+
+    def escrever_valores():
+        """Química e mecânica da norma (r['valores']) + dureza e outras informadas à mão."""
+        val = r.get("valores") or {}
+        for elem, col in QUIMICA_CELULA.items():
+            if elem in val:
+                if "min" in val[elem]:
+                    put(f"{col}24", fmt_limite(elem, val[elem]["min"]))
+                if "max" in val[elem]:
+                    put(f"{col}26", fmt_limite(elem, val[elem]["max"]))
+        for chave, linha, unid in (("LR", 29, "MPa"), ("LE", 30, "MPa"), ("AL_LO50", 31, "%")):
+            if chave in val:
+                if "min" in val[chave]:
+                    put(f"L{linha}", f"{fmt_limite(chave, val[chave]['min'])} {unid}")
+                if "max" in val[chave]:
+                    put(f"V{linha}", f"{fmt_limite(chave, val[chave]['max'])} {unid}")
+        for linha, nome in ((29, "resistencia"), (30, "escoamento"), (31, "alongamento"),
+                            (32, "embutimento"), (33, "dureza")):
+            if r.get(f"{nome}_min") not in (None, ""):
+                put(f"L{linha}", r[f"{nome}_min"])
+            if r.get(f"{nome}_max") not in (None, ""):
+                put(f"V{linha}", r[f"{nome}_max"])
+        if revisao and val:
+            for ref, tit in (("A21", "Composição Química (%)"), ("A28", "Características Mecânicas")):
+                t = f"{tit} - REVISÃO NOVA:"
+                put(ref, t, len(t))
+
+    if revisao:
+        # REVISÃO: identificação + só o que mudou (valor NOVO no campo de sempre, valor ANTIGO
+        # na linha fixa "REVISÃO ANTIGA") + a seção de produtos revisados
+        if "NORMA" in revisados:
+            t = f"REVISÃO NOVA - Norma Aplicada: {r['norma']}"
+            put("A7", t, len("REVISÃO NOVA - Norma Aplicada: "))
+        escrever_valores()
+        if revisados:
+            t = "SOMENTE PARA PRODUTOS REVISADOS  |  REVISADO: " + ", ".join(revisados)
+            put("A53", t, len("SOMENTE PARA PRODUTOS REVISADOS"))
+            ws.Range("A53").Font.Size = 9
+        if r.get("antigo"):
+            faixa = ws.Range("A56:AH56")
+            faixa.Merge()
+            faixa.WrapText = True
+            faixa.VerticalAlignment = -4108
+            faixa.HorizontalAlignment = -4131
+            faixa.Borders.LineStyle = 1
+            ws.Rows(56).RowHeight = 26
+            put("A56", "REVISÃO ANTIGA - " + " | ".join(r["antigo"]), len("REVISÃO ANTIGA - "))
         if r.get("estoque") is not None:
             put("K54", f"Sim  {marca(r['estoque'])}", len("Sim  "))
             put("O54", f"Não  {marca(not r['estoque'])}", len("Não  "))
@@ -249,16 +337,16 @@ def preencher(ws, v, quem, r):
             put(f"AB{lin}", num(v[COL[sup]]))
     put("J17", num(v[COL["d_int"]]))
     put("J18", num(v[COL["d_ext_max"]]))
-    put("S18", num(v[COL["d_ext_min"]]))
+    rolo = str(r.get("especificacao", "")).startswith("Rolo")   # rolo não tem palete nem tolerância de Ø
+    if rolo:
+        put("S18", num(v[COL["d_ext_min"]]))
+    else:
+        put("S18", num(v[COL["d_ext_min"]]) or 1150)   # regra do usuário (2026-12-10): chapa → Ø ext. mín. 1150, sem máx.
+        put("S17", 10)                                  # Ø int.: tolerância ± 10 (chapa)
+        put("AB17", 10)
     put("J19", num(v[COL["peso_rolo"]]))
 
-    # Características mecânicas (o usuário informa; ex.: dureza_min / dureza_max)
-    for linha, nome in ((29, "resistencia"), (30, "escoamento"), (31, "alongamento"),
-                        (32, "embutimento"), (33, "dureza")):
-        if r.get(f"{nome}_min") not in (None, ""):
-            put(f"L{linha}", r[f"{nome}_min"])
-        if r.get(f"{nome}_max") not in (None, ""):
-            put(f"V{linha}", r[f"{nome}_max"])
+    escrever_valores()
 
     # Acabamento e camada (zincado: Z100/Z275; sem zinco: FF/FQ)
     put("J36", r.get("acabamento_superficie") or (f"Z{r['camada']}" if zinc and r["camada"] else r["acabamento"]))
@@ -268,11 +356,12 @@ def preencher(ws, v, quem, r):
         put("A41", f"Outras Características: {r['outras']}", len("Outras Características: "))
 
     # Embalagem: só código interno e peso do palete (o resto fica em branco)
-    put("G46", "Madeira")                     # regra do usuário: palete sempre de madeira
-    put("J47", "PLASTICO")                    # e proteção da embalagem sempre plástico
-    put("K48", num(v[COL["peso_palete_max"]]))  # Peso máximo por palete: da planilha, se preenchido
-    put("AE46", r.get("palete", ""))
-    put("AE47", r.get("palete_peso", ""))
+    if not rolo:                              # rolo: sem palete (regra do usuário, 2026-12-10)
+        put("G46", "Madeira")                 # regra do usuário: palete sempre de madeira
+        put("K48", num(v[COL["peso_palete_max"]]))  # Peso máximo por palete: da planilha, se preenchido
+        put("AE46", r.get("palete", ""))
+        put("AE47", r.get("palete_peso", ""))
+    put("J47", "PLASTICO")                    # proteção da embalagem sempre plástico
     put("A50", f"Matéria prima aplicada: {v[COL['mae']]}", len("Matéria prima aplicada: "))
     put("A51", f"Processo de fabricação principal: {r.get('processo_principal', '')}", len("Processo de fabricação principal: "))
     put("A52", f"Processo de fabricação alternativo: {r.get('processo_alternativo', '')}", len("Processo de fabricação alternativo: "))
@@ -366,6 +455,8 @@ def main():
             for chave, v in achados.items():
                 r = sugerir(v)
                 r.update(respostas.get(chave, {}))
+                if r.get("norma_yaml"):               # química e mecânica vindas da norma
+                    r["valores"] = valores_da_norma(r["norma_yaml"], r["grau"], v[COL["esp"]])
                 if r.get("palete") and not r.get("palete_peso"):
                     pal = achar_palete(r["palete"])
                     r["palete_peso"] = pal["peso"] if pal else ""
