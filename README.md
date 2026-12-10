@@ -48,6 +48,18 @@ mindmap
       Itens para conferir
 ```
 
+---
+
+## ⏱️ Impacto: antes × depois
+
+| Tarefa | ⏳ Antes | ⚡ Depois | 📉 Ganho |
+|---|---|---|---|
+| Cadastro de itens novos na lista de numeração | ~7 min | **Instantâneo** | ≈ **100%** do trabalho manual eliminado |
+
+> Tempos em **médias estimadas** por tarefa.
+
+---
+
 ## 📂 Leitor de planos pela pasta da rede
 
 Primeira etapa em uso de teste: **só confere**, sem gravar nada na lista de numeração.
