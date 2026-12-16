@@ -1,139 +1,143 @@
+<p align="center">
+  <b>🌐 Choose your language · Escolha o idioma</b><br/><br/>
+  <img src="https://img.shields.io/badge/✓_English-current-1F6FEB?style=for-the-badge" alt="English (current)"/>
+  <a href="README.pt-BR.md">
+    <img src="https://img.shields.io/badge/Português-clique_para_ler_→-2EA043?style=for-the-badge" alt="Ler em português"/>
+  </a>
+</p>
+
+---
+
 <div align="center">
 
-# 📋 Ficha de Cadastro Automática
+<img width="100%" src="docs/img/cf_en_hero.svg" alt="Automatic Registration Sheet"/>
 
-![n8n](https://img.shields.io/badge/n8n-EA4B71?style=for-the-badge&logo=n8n&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
-![Excel](https://img.shields.io/badge/Excel-217346?style=for-the-badge&logo=microsoftexcel&logoColor=white)
-![Claude Code](https://img.shields.io/badge/Claude_Code-D97757?style=for-the-badge&logo=anthropic&logoColor=white)
-![Status](https://img.shields.io/badge/status-em_desenvolvimento-ffd54f?style=for-the-badge)
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=19&pause=1200&color=58A6FF&center=true&vCenter=true&width=820&lines=Reads+the+cutting+plan+PDF%3BChecks+every+code+in+the+numbering+list%3BRegisters+new+items+with+the+next+number%3BGenerates+the+technical+sheet+with+digital+approval" alt=""/>
+</p>
 
-**Automação que lê planos de corte em PDF, confere se cada item já está cadastrado
-e cadastra sozinha os itens novos na lista de numeração, avisando quem precisa conferir.**
 
-**Um conjunto de automações do processo de cadastro de itens:** cada módulo resolve um passo
-(ler o plano, conferir, lançar na planilha, cadastrar, preencher a ficha técnica) e entra no
-catálogo abaixo quando funciona.
+![n8n](https://img.shields.io/badge/n8n-EA4B71?style=for-the-badge&logo=n8n&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black) ![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=for-the-badge&logo=powershell&logoColor=white) ![Excel](https://img.shields.io/badge/Excel-217346?style=for-the-badge&logo=microsoftexcel&logoColor=white) ![Claude Code](https://img.shields.io/badge/Claude_Code-D97757?style=for-the-badge&logo=anthropic&logoColor=white) ![Status](https://img.shields.io/badge/status-in_development-ffd54f?style=for-the-badge)
 
-**Leitor de planos em operação de teste:** o plano salvo numa pasta da rede é conferido
-sozinho em segundos e separado em *já cadastrado* ou *precisa cadastrar*.
+**Automation that reads cutting plans in PDF, checks whether each item is already registered
+and registers new items on its own in the numbering list, notifying whoever needs to review.**
+
+**A set of automations for the item registration process:** each module solves one step
+(read the plan, check, post to the spreadsheet, register, fill in the technical sheet) and enters
+the catalog below once it works.
+
+**Plan reader in test operation:** a plan saved in a network folder is checked
+automatically within seconds and sorted into *already registered* or *needs registration*.
 
 </div>
 
 ---
 
-## 🧭 Navegação
-[Visão Geral](#-visão-geral) · [Catálogo de automações](#-catálogo-de-automações) · [Ficha técnica](#-ficha-de-cadastro-técnico-assistida) · [Leitor de planos](#-leitor-de-planos-pela-pasta-da-rede) · [Planilha de planos](#-planilha-de-acompanhamento-de-planos) · [Cadastro completo](#️-como-funciona-cadastro-completo) · [Regras de leitura](#-regras-de-leitura-do-plano) · [Arquitetura](#️-arquitetura) · [Roteiro](#️-roteiro) · [Histórico](#-histórico)
+## 🧭 Navigation
+[Overview](#-overview) · [Automation catalog](#-automation-catalog) · [Technical sheet](#-technical-registration-sheet-assisted) · [Plan reader](#-plan-reader-via-network-folder) · [Plan tracking spreadsheet](#-plan-tracking-spreadsheet) · [Full registration](#️-how-it-works-full-registration) · [Reading rules](#-plan-reading-rules) · [Architecture](#️-architecture) · [Roadmap](#️-roadmap) · [History](#-history)
 
-## 🔎 Visão Geral
+<img width="100%" src="docs/img/cf_en_sec_1.svg" alt=""/>
 
-| ❌ Problema | 💡 Solução | ✅ Resultado |
+## 🔎 Overview
+
+| ❌ Problem | 💡 Solution | ✅ Result |
 |---|---|---|
-| Cada plano de corte recebido exige conferir à mão se o item existe na lista de numeração | O fluxo lê o texto do PDF e procura cada código na lista | Conferência em segundos, sem digitação |
-| Item novo é cadastrado copiando medidas e tolerâncias do plano, linha por linha | Espessura, largura, comprimento e tolerâncias são extraídos da descrição do plano | Cadastro sem erro de digitação, com o próximo número sequencial |
-| Quem precisa conferir o cadastro depende de alguém avisar | Aviso automático com a tabela do que entrou | Registro do que foi cadastrado e quando |
+| Every cutting plan received requires manually checking whether the item exists in the numbering list | The flow reads the PDF text and looks up each code in the list | Check in seconds, no typing |
+| A new item is registered by copying dimensions and tolerances from the plan, line by line | Thickness, width, length and tolerances are extracted from the plan description | Registration without typing errors, with the next sequential number |
+| Whoever must review the registration depends on someone telling them | Automatic notice with the table of what was added | Record of what was registered and when |
 
-```mermaid
-mindmap
-  root((Ficha de Cadastro Automática))
-    Entrada
-      Plano de corte em PDF
-      Lista de numeração
-    Conferência
-      Código já existe
-      Código novo
-    Cadastro
-      Medidas e tolerâncias
-      Material e descrição
-      Próximo número sequencial
-    Aviso
-      E-mail com a tabela
-      Itens para conferir
-```
+<p align="center">
+  <img src="docs/img/mm_README_1.svg" alt="Diagram 1"/>
+</p>
 
 ---
 
-## ⏱️ Impacto: antes × depois
+<img width="100%" src="docs/img/cf_en_sec_2.svg" alt=""/>
 
-| Tarefa | ⏳ Antes | ⚡ Depois | 📉 Ganho |
-|---|---|---|---|
-| Cadastro de itens novos na lista de numeração | ~7 min | **Instantâneo** | ≈ **100%** do trabalho manual eliminado |
+## 📊 In numbers
 
-> Tempos em **médias estimadas** por tarefa.
-
----
-
-## 🧩 Catálogo de automações
-
-O repositório não é um programa único: é a **coleção das automações do processo**, construídas
-uma a uma. Algumas rodam sozinhas, outras são **assistidas** (o Claude Code executa o trabalho
-e pergunta só o que depende de decisão humana). Cada módulo ganha lugar no catálogo com o
-estado real em que está.
-
-```mermaid
-flowchart LR
-    A[📄 Plano de corte<br/>recebido] --> B[🔎 Leitor de planos<br/>confere os códigos]
-    B --> C[📊 Planilha de<br/>acompanhamento]
-    B --> D[📝 Cadastro na lista<br/>de numeração]
-    D --> E[📋 Ficha de cadastro<br/>técnico]
-    E --> F[✅ Aprovação<br/>digital no PDF]
-    F --> G[🗂️ Conferência das<br/>fichas aprovadas]
-
-    classDef teste fill:#ffd54f,stroke:#8d6e00,color:#000
-    classDef uso fill:#43a047,stroke:#1b5e20,color:#fff
-    classDef assist fill:#64b5f6,stroke:#1565c0,color:#000
-    class B,D teste
-    class C uso
-    class E,F,G assist
-```
-
-| Automação | O que faz | Aciona | Estado |
-|---|---|---|---|
-| [Leitor de planos](#-leitor-de-planos-pela-pasta-da-rede) | Confere cada código do plano de corte na lista de numeração e separa o PDF em *já cadastrado* ou *precisa cadastrar* | Plano salvo na pasta da rede | 🟡 em teste |
-| [Planilha de acompanhamento](#-planilha-de-acompanhamento-de-planos) | Lança uma linha por plano na aba do mês, com a regra do tipo do corte | Busca a cada minuto | 🟢 ligada na planilha em uso |
-| [Cadastro na lista de numeração](#️-como-funciona-cadastro-completo) | Cadastra o item novo com o próximo número sequencial | Fluxo do n8n | 🟡 testado em cópia |
-| [Ficha de cadastro técnico](#-ficha-de-cadastro-técnico-assistida) | Preenche e gera em PDF a ficha técnica do produto, nova ou de revisão | Pedido em linguagem natural | 🤝 assistida |
-| [Conferência das fichas aprovadas](#-aprovação-digital-sem-papel) | Informa quais fichas voltaram aprovadas, com a data, e quais faltam | Pedido em linguagem natural | 🤝 assistida |
-
-> 🟢 em uso · 🟡 em teste · 🤝 assistida: o trabalho repetitivo é automático e as decisões
-> continuam com uma pessoa, até a automação poder fazer tudo sozinha.
-
-**Como uma automação entra no catálogo:** é testada com dados fictícios ou em cópia, a decisão
-de arquitetura é registrada em [`docs/decisoes/`](docs/decisoes/) e o estado real (em uso,
-em teste ou assistida) aparece na tabela, sem esconder o que ainda depende de pessoa.
-
-## 📂 Leitor de planos pela pasta da rede
-
-Primeira etapa em uso de teste: **só confere**, sem gravar nada na lista de numeração.
-O plano que chega por e-mail é salvo numa pasta da rede, e o fluxo dispara sozinho, sem
-ninguém clicar em nada.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant PCP as 🧑‍💼 PCP (outro PC)
-    participant N as 📁 1 - Novos
-    participant F as 🔁 n8n (PC da rede)
-    participant L as 📊 Lista de numeração
-    participant R as 📁 2 - Já cadastrado / 3 - Precisa cadastrar
-    PCP->>N: salva o PDF do plano
-    N-->>F: arquivo novo detectado
-    F->>L: lê a aba Bobina Filha (só leitura)
-    F->>F: acha os códigos do plano e confere
-    F->>R: move o PDF para a pasta do resultado
-    F->>R: relatório "O QUE FALTA" (quando falta código)
-    PCP->>R: vê o resultado
-```
-
-| Pasta | O que aparece nela |
-|---|---|
-| `1 - Novos` | Onde o plano é salvo. Fica vazia: cada PDF sai daqui em segundos |
-| `2 - Já cadastrado` | Planos em que **todos** os códigos já existem na lista |
-| `3 - Precisa cadastrar` | Planos com **pelo menos um** código novo (ou sem código legível), com o relatório ao lado |
+<table>
+<tr><td width="25%"><img src="docs/img/cf_en_card_1.svg" alt="~7 min per item, before"/></td><td width="25%"><img src="docs/img/cf_en_card_2.svg" alt="0 s registration now"/></td><td width="25%"><img src="docs/img/cf_en_card_3.svg" alt="~20 s folder to result"/></td><td width="25%"><img src="docs/img/cf_en_card_4.svg" alt="26 real plans checked"/></td></tr>
+<tr><td width="25%"><img src="docs/img/cf_en_card_5.svg" alt="22 rows identical by hand"/></td><td width="25%"><img src="docs/img/cf_en_card_6.svg" alt="178 plans from 2 months"/></td><td width="25%"><img src="docs/img/cf_en_card_7.svg" alt="28 rows, simulated day"/></td><td width="25%"><img src="docs/img/cf_en_card_8.svg" alt="5 automations"/></td></tr>
+</table>
 
 <details>
-<summary><b>Exemplo de relatório gerado (plano fictício de teste)</b></summary>
+<summary><b>📋 See all numbers with explanations</b></summary>
+
+| Indicator | Value |
+|---|---|
+| **~7 min** per new item registered by hand, before | Today: instant |
+| **~20 s** between saving the plan and seeing the result | Without a single click |
+| **26** real plans checked in one day | 22 rows identical to the hand-typed ones |
+| **178** plans from two months read | All with coil, batch, weight and items read |
+| **28** rows posted in a simulated day | 12 repeated copies recognized |
+| **5** automations in the catalog | In use, in test and assisted |
+
+</details>
+
+---
+
+<img width="100%" src="docs/img/cf_en_sec_3.svg" alt=""/>
+
+## ⏱️ Impact: before × after
+
+| Task | ⏳ Before | ⚡ After | 📉 Gain |
+|---|---|---|---|
+| Registering new items in the numbering list | ~7 min | **Instant** | ≈ **100%** of the manual work eliminated |
+
+> [!NOTE]
+> Times are **estimated averages** per task.
+
+---
+
+<img width="100%" src="docs/img/cf_en_sec_4.svg" alt=""/>
+
+## 🧩 Automation catalog
+
+The repository is not a single program: it is the **collection of the process automations**, built
+one by one. Some run on their own, others are **assisted** (Claude Code does the work
+and asks only what depends on a human decision). Each module earns its place in the catalog with
+the real state it is in.
+
+<p align="center">
+  <img src="docs/img/mm_README_2.svg" alt="Diagram 2"/>
+</p>
+
+| Automation | What it does | Triggered by | State |
+|---|---|---|---|
+| [Plan reader](#-plan-reader-via-network-folder) | Checks each code of the cutting plan in the numbering list and sorts the PDF into *already registered* or *needs registration* | Plan saved in the network folder | 🟡 in test |
+| [Tracking spreadsheet](#-plan-tracking-spreadsheet) | Posts one row per plan in the month tab, with the cut-type rule | Search every minute | 🟢 connected to the spreadsheet in use |
+| [Registration in the numbering list](#️-how-it-works-full-registration) | Registers the new item with the next sequential number | n8n flow | 🟡 tested on a copy |
+| [Technical registration sheet](#-technical-registration-sheet-assisted) | Fills in and generates as PDF the product technical sheet, new or revision | Request in natural language | 🤝 assisted |
+| [Check of approved sheets](#-digital-approval-no-paper) | Reports which sheets came back approved, with the date, and which are missing | Request in natural language | 🤝 assisted |
+
+> 🟢 in use · 🟡 in test · 🤝 assisted: the repetitive work is automatic and the decisions
+> remain with a person, until the automation can do everything on its own.
+
+**How an automation enters the catalog:** it is tested with fictional data or on a copy, the architecture
+decision is recorded in [`docs/decisoes/`](docs/decisoes/) and the real state (in use,
+in test or assisted) appears in the table, without hiding what still depends on a person.
+
+<img width="100%" src="docs/img/cf_en_sec_5.svg" alt=""/>
+
+## 📂 Plan reader via network folder
+
+First stage in test use: it **only checks**, without writing anything to the numbering list.
+The plan that arrives by email is saved in a network folder, and the flow fires on its own, with
+nobody clicking anything.
+
+<p align="center">
+  <img src="docs/img/mm_README_3.svg" alt="Diagram 3"/>
+</p>
+
+| Folder | What shows up in it |
+|---|---|
+| `1 - Novos` | Where the plan is saved. It stays empty: each PDF leaves here within seconds |
+| `2 - Já cadastrado` | Plans where **all** codes already exist in the list |
+| `3 - Precisa cadastrar` | Plans with **at least one** new code (or no readable code), with the report beside it |
+
+<details>
+<summary><b>Example of a generated report (fictional test plan)</b></summary>
 
 ```
 Plano: TESTE 2 - sem clicar (MOBL9998).pdf
@@ -146,273 +150,259 @@ Já cadastrados: MOBL0157 (30-725)
 
 </details>
 
-- **Tempo de resposta:** cerca de 20 segundos entre salvar o PDF e ele aparecer na pasta do resultado.
-- **Vários códigos no mesmo plano:** cada um é conferido; os já cadastrados aparecem com o número da lista.
-- **Lista de numeração intocada:** a planilha original é aberta só para leitura.
-- **Sempre ligado:** o fluxo fica publicado no n8n e vigia a pasta continuamente; plano salvo com o PC desligado é conferido quando ele volta.
+- **Response time:** about 20 seconds between saving the PDF and it showing up in the result folder.
+- **Several codes in the same plan:** each one is checked; those already registered appear with their list number.
+- **Numbering list untouched:** the original spreadsheet is opened read-only.
+- **Always on:** the flow stays published in n8n and watches the folder continuously; a plan saved while the PC is off is checked when it comes back.
 
-## 📊 Planilha de acompanhamento de planos
+<img width="100%" src="docs/img/cf_en_sec_6.svg" alt=""/>
 
-Os planos que o PCP salva na pasta do dia viram, sozinhos, uma linha na planilha mensal de
-acompanhamento: data do plano, bobina, lote, prazo de entrega, tipo do corte, peso e itens.
-A pasta pode ter **qualquer nome e qualquer subpasta**; os dados saem de dentro do PDF.
+## 📊 Plan tracking spreadsheet
 
-```mermaid
-flowchart LR
-    A[🧑‍💼 PCP salva os PDFs<br/>na pasta do dia] --> B{🔁 a cada minuto:<br/>PDF novo?}
-    B -- não --> B
-    B -- sim --> C[📄 lê o texto<br/>de cada plano]
-    C --> D[📐 regra do<br/>tipo do corte]
-    D --> E{📊 planilha<br/>aberta?}
-    E -- sim --> B
-    E -- não --> F[✍️ uma linha por plano<br/>na aba do mês]
-    F --> G[🗂️ registro do<br/>que foi lançado]
-```
+The plans that the PCP saves in the day folder become, on their own, a row in the monthly tracking
+spreadsheet: plan date, coil, batch, delivery deadline, cut type, weight and items.
+The folder can have **any name and any subfolder**; the data comes from inside the PDF.
 
-| Coluna | De onde vem |
+<p align="center">
+  <img src="docs/img/mm_README_4.svg" alt="Diagram 4"/>
+</p>
+
+| Column | Where it comes from |
 |---|---|
-| Recebimento do plano | Data impressa no plano |
-| Bobina / Lote | Cabeçalho do plano (bobina e OV) |
-| Prazo de entrega | Entrega mais cedo entre os itens |
-| Tipo do corte | Regra abaixo (em **amarelo, com comentário**, quando não há certeza) |
-| Dias úteis para entrega | Fórmula da própria planilha |
-| Peso do plano | Peso da bobina no cabeçalho |
-| Itens | Códigos do plano, na ordem em que aparecem |
+| Plan receipt | Date printed on the plan |
+| Coil / Batch | Plan header (coil and sales order) |
+| Delivery deadline | Earliest delivery among the items |
+| Cut type | Rule below (in **yellow, with a comment**, when there is no certainty) |
+| Business days to delivery | Formula in the spreadsheet itself |
+| Plan weight | Coil weight in the header |
+| Items | Plan codes, in the order they appear |
 
 <details>
-<summary><b>Regra do tipo do corte</b></summary>
+<summary><b>Cut-type rule</b></summary>
 
-| Situação | Tipo |
+| Situation | Type |
 |---|---|
-| Rolo | CL1 |
-| Blank ou chapa até 550 mm de largura | CL+CT3 |
-| Blank ou chapa acima de 550 mm | CL+CT1 |
-| Bobina já na largura do item | direto para o CT (sem CL) |
-| Trapézio | CL+CT1+GL2 |
-| Trapézio com a bobina já na largura | CT1+GL2 🟡 |
-| Itens do mesmo plano em máquinas diferentes (CT1 e CT3) | as duas 🟡 |
-| Largura do item fora do plano e da lista de numeração | vazio 🟡 |
+| Roll | CL1 |
+| Blank or sheet up to 550 mm wide | CL+CT3 |
+| Blank or sheet over 550 mm | CL+CT1 |
+| Coil already at the item width | straight to CT (no CL) |
+| Trapezoid | CL+CT1+GL2 |
+| Trapezoid with the coil already at width | CT1+GL2 🟡 |
+| Items of the same plan on different machines (CT1 and CT3) | both 🟡 |
+| Item width outside the plan and the numbering list | empty 🟡 |
 
 </details>
 
-- **Conferido com planos reais:** num dia com 26 planos, 22 linhas saíram idênticas às digitadas
-  à mão; nas outras 4, a regra do tipo do corte apontou divergência (3 delas marcadas em amarelo).
-- **Sem linha repetida:** plano que já está na planilha (mesma data, bobina, lote e item) é reconhecido e não é lançado de novo.
-- **Mês novo:** a aba é criada sozinha, copiando o formato e o quadro de resumo do mês anterior.
-- **Planilha aberta por alguém:** nada é gravado; o plano entra no minuto seguinte, quando ela estiver livre.
-- **Anexos baixados em .zip** (o "baixar tudo" do e-mail): o arquivo é aberto numa pasta à parte, sem mexer na pasta do PCP; o mesmo plano solto e dentro do .zip conta uma vez só.
-- **Dois modelos de plano** lidos (com e sem "mm" na largura, datas com e sem zero, bobina com código de rolo, peso com vírgula); prazo ausente ou anterior à data do plano fica 🟡 para conferir.
-- **Total do quadro de resumo** das abas novas conta todos os planos do mês.
-- **Simulação de um dia real:** 15 arquivos de um dia (12 PDFs e 3 .zip) viraram 28 linhas, com 12 cópias repetidas reconhecidas. Em 178 planos de dois meses, todos tiveram bobina, lote, peso e itens lidos.
+- **Checked with real plans:** on a day with 26 plans, 22 rows came out identical to the hand-typed ones;
+  in the other 4, the cut-type rule pointed out a divergence (3 of them marked in yellow).
+- **No repeated rows:** a plan already in the spreadsheet (same date, coil, batch and item) is recognized and not posted again.
+- **New month:** the tab is created on its own, copying the format and the summary box of the previous month.
+- **Spreadsheet open by someone:** nothing is written; the plan goes in the next minute, once it is free.
+- **Attachments downloaded as .zip** (the email's "download all"): the file is opened in a separate folder, without touching the PCP folder; the same plan loose and inside the .zip counts once.
+- **Two plan models** read (with and without "mm" in the width, dates with and without zero, coil with roll code, weight with comma); a missing deadline, or one earlier than the plan date, is 🟡 for review.
+- **Total of the summary box** in the new tabs counts all the month's plans.
+- **Simulation of a real day:** 15 files from one day (12 PDFs and 3 .zip) became 28 rows, with 12 repeated copies recognized. In 178 plans from two months, all had coil, batch, weight and items read.
 
-## ⚙️ Como funciona (cadastro completo)
+<img width="100%" src="docs/img/cf_en_sec_7.svg" alt=""/>
 
-```mermaid
-flowchart LR
-    A[📄 Plano de corte<br/>PDF] --> B[Ler texto<br/>do PDF]
-    L[📊 Lista de<br/>numeração] --> C
-    B --> C{Código<br/>já existe?}
-    C -- sim --> D[✅ Já cadastrado<br/>mostra o número]
-    C -- não --> E[Separar descrição,<br/>material e medidas]
-    E --> F[📝 Cadastrar na<br/>planilha]
-    F --> G[✉️ Avisar por<br/>e-mail]
-```
+## ⚙️ How it works (full registration)
 
-1. **Leitura:** a lista de numeração e os planos de corte da pasta de entrada são abertos pelo fluxo.
-2. **Conferência:** os códigos de item do plano são procurados na lista. O resultado é *já cadastrado* (com o número) ou *precisa cadastrar*.
-3. **Montagem:** cada item novo tem a linha do plano separada em descrição, material, espessura, largura e comprimento, cada um com a sua tolerância.
-4. **Cadastro:** a última linha da planilha é copiada (fórmulas e formatação) e os campos de entrada são preenchidos com o próximo número sequencial. Código repetido nunca é cadastrado duas vezes.
-5. **Aviso:** um e-mail lista o que entrou e o que precisa de conferência humana.
+<p align="center">
+  <img src="docs/img/mm_README_5.svg" alt="Diagram 5"/>
+</p>
 
-## 📋 Ficha de cadastro técnico (assistida)
+1. **Reading:** the numbering list and the cutting plans in the input folder are opened by the flow.
+2. **Check:** the item codes of the plan are looked up in the list. The result is *already registered* (with the number) or *needs registration*.
+3. **Assembly:** for each new item, the plan line is split into description, material, thickness, width and length, each with its tolerance.
+4. **Registration:** the last row of the spreadsheet is copied (formulas and formatting) and the input fields are filled with the next sequential number. A repeated code is never registered twice.
+5. **Notice:** an email lists what was added and what needs human review.
 
-A ficha de cadastro técnico de cada produto novo era preenchida à mão, campo por campo, a partir
-da lista de numeração. Agora um pedido simples (o item e quem elabora) gera o **PDF pronto**,
-com tudo o que vem da planilha preenchido, **em vermelho**, para quem confere ver de relance
-o que foi preenchido automaticamente.
+<img width="100%" src="docs/img/cf_en_sec_8.svg" alt=""/>
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant P as 🧑‍💼 Pessoa
-    participant C as 🤖 Claude Code
-    participant L as 📊 Lista de numeração (só leitura)
-    participant X as 📑 Modelo da ficha (Excel)
-    P->>C: informa o item e quem elabora
-    C->>L: lê dimensões, tolerâncias, material e cliente
-    C->>C: deduz especificação, norma, NCM e acabamento
-    C->>P: pergunta só o que a planilha não sabe
-    P-->>C: responde (sim/não, processos, dureza...)
-    C->>X: preenche o modelo, campo por campo
-    X-->>C: exporta o PDF com campo de aprovação
-    C->>P: mostra a foto da ficha para conferir
-```
+## 📋 Technical registration sheet (assisted)
 
-| Campo da ficha | De onde vem |
+The technical registration sheet of each new product used to be filled in by hand, field by field, from
+the numbering list. Now a simple request (the item and who prepares it) generates the **ready PDF**,
+with everything that comes from the spreadsheet filled in **in red**, so whoever reviews sees at a glance
+what was filled in automatically.
+
+<p align="center">
+  <img src="docs/img/mm_README_6.svg" alt="Diagram 6"/>
+</p>
+
+| Sheet field | Where it comes from |
 |---|---|
-| Identificação (item, cliente, nº do produto, data) | Lista de numeração e data do dia |
-| Especificação | Montada por regra: tipo + acabamento + norma + medidas (cristais minimizados só nos zincados que admitem) |
-| Norma aplicada e NCM | Regra por material (zincado ou não) e tabela fiscal interna |
-| Dimensões nominais, mínimas e máximas | Lista de numeração (mín./máx. são as **tolerâncias**) |
-| Acabamento e camada de revestimento | Deduzidos do material (ex.: camada Z100) |
-| Embalagem | Palete de madeira e proteção em plástico; peso máximo por palete lido da lista |
-| Peso do palete | Lido do desenho do palete, quando existe; senão, informado |
-| Aparência, segurança, certificado, processos, dureza | **Perguntados** a cada ficha, em botões de sim/não ou texto |
+| Identification (item, customer, product no., date) | Numbering list and today's date |
+| Specification | Built by rule: type + finish + standard + dimensions (minimized spangle only on galvanized grades that allow it) |
+| Applied standard and NCM | Rule by material (galvanized or not) and internal tax table |
+| Nominal, minimum and maximum dimensions | Numbering list (min./max. are the **tolerances**) |
+| Finish and coating layer | Deduced from the material (e.g., Z100 layer) |
+| Packaging | Wooden pallet and plastic protection; maximum weight per pallet read from the list |
+| Pallet weight | Read from the pallet drawing, when it exists; otherwise, entered |
+| Appearance, safety, certificate, processes, hardness | **Asked** for each sheet, in yes/no buttons or text |
 
 <details>
-<summary><b>Ficha de revisão: só o que mudou</b></summary>
+<summary><b>Revision sheet: only what changed</b></summary>
 
-Quando o produto já existe e **só um dado mudou**, a ficha de revisão leva apenas:
+When the product already exists and **only one data point changed**, the revision sheet carries only:
 
-- a identificação do item, com **Revisão** marcada;
-- a parte revisada (por exemplo, a nova descrição, lida da **anotação** que o cadastro deixa
-  na célula do item na lista de numeração);
-- a seção *somente para produtos revisados* (existência de estoque).
+- the item identification, with **Revision** checked;
+- the revised part (for example, the new description, read from the **note** that the registration leaves
+  in the item's cell in the numbering list);
+- the section *for revised products only* (stock availability).
 
-Todo o restante fica em branco.
+Everything else stays blank.
 
 </details>
 
-### ✅ Aprovação digital, sem papel
+### ✅ Digital approval, no paper
 
-O PDF sai com um **quadrado de aprovação**: ao clicar, aparecem o ✔, o nome do responsável e a
-data, e o campo **trava** (não dá para desmarcar). O PDF volta por e-mail e a conferência
-informa, pela comparação com o arquivo enviado, **quais fichas voltaram aprovadas, em que
-data, e quais ainda faltam**. O programa nunca marca a aprovação no lugar de quem aprova.
+The PDF comes out with an **approval box**: when clicked, the ✔, the name of the person responsible and the
+date appear, and the field **locks** (it cannot be unchecked). The PDF comes back by email and the check
+reports, by comparing with the file that was sent, **which sheets came back approved, on what
+date, and which are still missing**. The program never ticks the approval on behalf of the approver.
 
-- **Nome do arquivo:** `Cliente_N.No.pdf`; quando o número do cliente é diferente do N.No, ele também entra no nome.
-- **Lote de itens de uma vez:** vários itens saem em sequência, cada um com a sua ficha.
-- **Planilha intocada:** a lista de numeração é lida só em cópia temporária; nada é gravado nela.
-- **Rapidez:** a geração leva poucos segundos por ficha (um atraso de cerca de 1 minuto, causado pela liberação do Excel ao encerrar, foi eliminado).
-- **Aviso de arquivo aberto:** se o PDF antigo estiver aberto em outro programa, a ficha avisa que não foi salva e segue para os demais itens.
-- **Acesso rápido:** atalho na área de trabalho abre o Claude Code já na pasta do projeto; basta dizer o item.
+- **File name:** `Customer_N.No.pdf`; when the customer's number differs from the N.No, it also goes in the name.
+- **Batch of items at once:** several items come out in sequence, each with its own sheet.
+- **Spreadsheet untouched:** the numbering list is read only from a temporary copy; nothing is written to it.
+- **Speed:** generation takes a few seconds per sheet (a delay of about 1 minute, caused by Excel releasing on exit, was eliminated).
+- **Open-file warning:** if the old PDF is open in another program, the sheet reports it was not saved and moves on to the other items.
+- **Quick access:** a desktop shortcut opens Claude Code already in the project folder; just say the item.
 
-## 📐 Regras de leitura do plano
+<img width="100%" src="docs/img/cf_en_sec_9.svg" alt=""/>
+
+## 📐 Plan reading rules
 
 <details>
-<summary><b>Exemplo de linha e o que sai dela</b></summary>
+<summary><b>Example of a line and what comes out of it</b></summary>
 
-Linha do plano (dados fictícios):
+Plan line (fictional data):
 
 ```
 MOBL9999 345 BLANK NORMA-ST-S-CR420LA (ESP.1,20±0,06X345,0±0,3X565,0+1-0) 3 99%
 ```
 
-| Campo | Valor extraído |
+| Field | Extracted value |
 |---|---|
-| Código | `MOBL9999` |
-| Descrição | `BLANK NORMA-ST-S-CR420LA` (a do plano, sem as dimensões) |
-| Material | `CR420LA` (última parte da descrição) |
-| Espessura | 1,20 mm, tolerância +0,06 / −0,06 |
-| Largura | 345,0 mm, tolerância +0,3 / −0,3 |
-| Comprimento | 565,0 mm, tolerância +1 / −0 |
-| Tipo | **Chapa** (tem comprimento); sem comprimento vira **Bobina** |
+| Code | `MOBL9999` |
+| Description | `BLANK NORMA-ST-S-CR420LA` (the plan's, without the dimensions) |
+| Material | `CR420LA` (last part of the description) |
+| Thickness | 1.20 mm, tolerance +0.06 / −0.06 |
+| Width | 345.0 mm, tolerance +0.3 / −0.3 |
+| Length | 565.0 mm, tolerance +1 / −0 |
+| Type | **Sheet** (has a length); without a length it becomes **Coil** |
 
 </details>
 
-- Tolerância simétrica (`±0,3`) e assimétrica (`+1-0`) são reconhecidas.
-- Item com dois comprimentos (trapézio) ou sem tolerância **não é cadastrado**: vai para conferência humana.
+- Symmetric (`±0,3`) and asymmetric (`+1-0`) tolerances are recognized.
+- An item with two lengths (trapezoid) or without a tolerance **is not registered**: it goes to human review.
 
-## 🏗️ Arquitetura
+<img width="100%" src="docs/img/cf_en_sec_10.svg" alt=""/>
 
-```mermaid
-flowchart TB
-    subgraph n8n["🔁 n8n (lógica)"]
-      R[Ler arquivos] --> X[Extrair PDF e planilha]
-      X --> K[Code: conferir códigos]
-      K --> M[Code: montar cadastro]
-    end
-    subgraph win["🪟 Windows (gravação)"]
-      P[Script PowerShell] --> XL[(Excel:<br/>lista de numeração)]
-    end
-    M -- arquivo JSON --> P
-    P -- resultado --> E[✉️ Send Email]
-```
+## 🏗️ Architecture
 
-| Tecnologia | Aplicação no projeto |
+<p align="center">
+  <img src="docs/img/mm_README_7.svg" alt="Diagram 7"/>
+</p>
+
+| Technology | Application in the project |
 |---|---|
-| **n8n** (instalado num PC da rede) | Orquestração do fluxo: leitura de arquivos, extração de PDF e planilha, aviso por e-mail |
-| **Local File Trigger** do n8n | Disparo automático quando um plano novo chega à pasta da rede (com *polling*, que funciona em pasta compartilhada) |
-| **JavaScript** (blocos Code) | Conferência dos códigos e separação de medidas e tolerâncias com expressões regulares |
-| **PowerShell** | Movimentação do PDF para a pasta do resultado; gravação na planilha pelo Excel, preservando fórmulas e formatação |
-| **JSON** | Troca de dados entre o n8n e o script de gravação; cópia versionada do fluxo |
-| **Python** | Geração da ficha técnica: leitura da lista, regras de dedução e preenchimento |
-| **Excel (automação COM)** | Preenchimento do modelo da ficha e exportação para PDF, sem abrir janela |
-| **PyMuPDF** | Campos de aprovação no PDF (quadrado travável, data) e leitura do peso no desenho do palete |
-| **xlrd** | Leitura da lista de numeração (incluindo as anotações das células) |
-| **Microsoft Edge** (sem janela) | Geração de planos de corte fictícios em PDF para os testes |
+| **n8n** (installed on a network PC) | Flow orchestration: file reading, PDF and spreadsheet extraction, email notice |
+| **Local File Trigger** from n8n | Automatic firing when a new plan reaches the network folder (with *polling*, which works on a shared folder) |
+| **JavaScript** (Code blocks) | Code checking and splitting of dimensions and tolerances with regular expressions |
+| **PowerShell** | Moving the PDF to the result folder; writing to the spreadsheet through Excel, preserving formulas and formatting |
+| **JSON** | Data exchange between n8n and the writing script; versioned copy of the flow |
+| **Python** | Technical sheet generation: list reading, deduction rules and filling |
+| **Excel (COM automation)** | Filling the sheet template and exporting to PDF, without opening a window |
+| **PyMuPDF** | Approval fields in the PDF (lockable box, date) and reading the weight from the pallet drawing |
+| **xlrd** | Reading the numbering list (including the cell notes) |
+| **Microsoft Edge** (windowless) | Generating fictional cutting plans in PDF for the tests |
 
-Decisões registradas em [`docs/decisoes/`](docs/decisoes/).
+Decisions recorded in [`docs/decisoes/`](docs/decisoes/).
 
-## 🛠️ Como foi desenvolvido
-- Desenvolvido com **Claude Code**, bloco a bloco, com cada etapa do fluxo testada antes da próxima.
-- Testes com item fictício injetado no texto do plano (*pin data* do n8n), sem depender de um plano real novo.
-- Gravação testada sempre em cópia da planilha, nunca na lista em uso.
-- Leitor de planos testado com **plano fictício em PDF** (um código existente e um inventado),
-  gerado automaticamente, e com o fluxo publicado recebendo o arquivo sem nenhum clique.
+<img width="100%" src="docs/img/cf_en_sec_11.svg" alt=""/>
 
-## 🗺️ Roteiro
-- [x] Ler planos de corte em PDF e a lista de numeração
-- [x] Conferir se cada código já está cadastrado
-- [x] Separar descrição, material, medidas e tolerâncias
-- [x] Cadastrar itens novos com o próximo número sequencial
-- [x] Conferência automática ao salvar o plano numa pasta da rede, sem clique
-- [x] Resultado separado em pastas, com relatório do que falta cadastrar
-- [x] Fluxo publicado, vigiando a pasta continuamente
-- [x] Planilha de acompanhamento preenchida a partir da pasta de planos, com tipo do corte e alerta amarelo
-- [x] Planilha de acompanhamento ligada na planilha em uso
-- [ ] Aviso ativo para quem recebe o plano (hoje o resultado é visto na pasta)
-- [ ] Aviso por e-mail com conta própria das automações
-- [ ] Itens com dois comprimentos (trapézio) e segunda operação
-- [ ] Número da bobina-mãe preenchido automaticamente
-- [ ] Execução em servidor Linux, com gravação sem depender do Excel
-- [ ] Receber o plano direto do e-mail
-- [x] Ficha de cadastro técnico em PDF, com campos em vermelho, modo revisão e aprovação digital (assistida)
-- [x] Conferência das fichas aprovadas que voltam por e-mail
-- [ ] Ficha técnica sem perguntas: processos, certificado e dureza vindos de cadastros
-- [ ] Ficha enviada ao responsável pela aprovação direto, sem passo manual
+## 🛠️ How it was built
+- Built with **Claude Code**, block by block, with each flow step tested before the next.
+- Tests with a fictional item injected into the plan text (n8n *pin data*), without depending on a new real plan.
+- Writing always tested on a copy of the spreadsheet, never on the list in use.
+- Plan reader tested with a **fictional PDF plan** (one existing code and one made up),
+  generated automatically, and with the published flow receiving the file with no clicks.
 
-## 📁 Estrutura do repositório
+<img width="100%" src="docs/img/cf_en_sec_12.svg" alt=""/>
+
+## 🗺️ Roadmap
+- [x] Read cutting plans in PDF and the numbering list
+- [x] Check whether each code is already registered
+- [x] Split description, material, dimensions and tolerances
+- [x] Register new items with the next sequential number
+- [x] Automatic check when the plan is saved in a network folder, no click
+- [x] Result sorted into folders, with a report of what is missing
+- [x] Flow published, watching the folder continuously
+- [x] Tracking spreadsheet filled from the plans folder, with cut type and yellow alert
+- [x] Tracking spreadsheet connected to the spreadsheet in use
+- [ ] Active notice for whoever receives the plan (today the result is seen in the folder)
+- [ ] Email notice with the automations' own account
+- [ ] Items with two lengths (trapezoid) and second operation
+- [ ] Parent coil number filled in automatically
+- [ ] Running on a Linux server, writing without depending on Excel
+- [ ] Receiving the plan directly from email
+- [x] Technical registration sheet in PDF, with red fields, revision mode and digital approval (assisted)
+- [x] Check of the approved sheets that come back by email
+- [ ] Technical sheet without questions: processes, certificate and hardness coming from records
+- [ ] Sheet sent straight to the approver, without a manual step
+
+<img width="100%" src="docs/img/cf_en_sec_13.svg" alt=""/>
+
+## 📁 Repository structure
 ```
 ├── n8n/
-│   ├── leitor_planos_fornecedor.json    # leitor de planos: pasta da rede → conferência → pastas de resultado
-│   ├── conferir_codigos_pasta.js      # bloco Code do leitor: confere e decide a pasta
-│   ├── montar_fluxo_leitor.js         # monta o .json do leitor a partir do código acima
-│   ├── criar_pdf_teste.js             # gera um plano de corte fictício para teste
-│   ├── conferir_plano_fornecedor.json   # fluxo completo do n8n (com cadastro)
-│   ├── montar_cadastro.js             # bloco Code: separa medidas e tolerâncias
-│   ├── cadastrar_fornecedor.ps1         # grava os itens novos na planilha pelo Excel
-│   ├── planilha_planos/               # planilha de acompanhamento de planos
-│   │   ├── ler_plano.js               # lê o plano e aplica a regra do tipo do corte
-│   │   ├── procurar_planos_novos.ps1  # acha PDFs novos em qualquer subpasta
-│   │   ├── gravar_na_planilha.ps1     # lança as linhas pelo Excel (aba do mês, amarelo, registro)
-│   │   └── montar_fluxo_planilha.js   # monta o .json do fluxo
-│   ├── testes/                        # leitura do PDF igual à do n8n e conferência com a planilha
+│   ├── leitor_planos.json              # plan reader: network folder → check → result folders
+│   ├── conferir_codigos_pasta.js      # reader Code block: checks and decides the folder
+│   ├── montar_fluxo_leitor.js         # builds the reader .json from the code above
+│   ├── criar_pdf_teste.js             # generates a fictional cutting plan for testing
+│   ├── conferir_plano.json            # full n8n flow (with registration)
+│   ├── montar_cadastro.js             # Code block: splits dimensions and tolerances
+│   ├── cadastrar_itens.ps1            # writes the new items to the spreadsheet through Excel
+│   ├── planilha_planos/               # plan tracking spreadsheet
+│   │   ├── ler_plano.js               # reads the plan and applies the cut-type rule
+│   │   ├── procurar_planos_novos.ps1  # finds new PDFs in any subfolder
+│   │   ├── gravar_na_planilha.ps1     # posts the rows through Excel (month tab, yellow, record)
+│   │   └── montar_fluxo_planilha.js   # builds the flow .json
+│   ├── testes/                        # PDF reading identical to n8n's and check against the spreadsheet
 │   ├── ligar_n8n.sh
-│   └── ligar_n8n_escondido.vbs        # liga o n8n sem janela na inicialização do Windows
-├── ficha/                             # ficha de cadastro técnico (assistida)
-│   ├── gerar_ficha.py                 # lê a lista, aplica as regras e gera o PDF (nova ou revisão)
-│   └── conferir_assinadas.py          # informa quais fichas voltaram aprovadas
-└── docs/decisoes/                     # decisões de arquitetura (ADR)
+│   └── ligar_n8n_escondido.vbs        # starts n8n windowless at Windows startup
+├── ficha/                             # technical registration sheet (assisted)
+│   ├── gerar_ficha.py                 # reads the list, applies the rules and generates the PDF (new or revision)
+│   └── conferir_assinadas.py          # reports which sheets came back approved
+└── docs/decisoes/                     # architecture decisions (ADR)
 ```
 
-## 📜 Histórico
+<img width="100%" src="docs/img/cf_en_sec_14.svg" alt=""/>
 
-| Data | Etapa |
+## 📜 History
+
+| Date | Stage |
 |---|---|
-| 2026-12-01 | Fluxo de conferência e cadastro montado e testado em cópia da lista de numeração |
-| 2026-12-03 | Leitor de planos pela pasta da rede: disparo automático, resultado em pastas com relatório, fluxo publicado e testado com plano fictício |
-| 2026-12-03 | Planilha de acompanhamento de planos: busca periódica na pasta do PCP, regra do tipo do corte com alerta amarelo, aba do mês criada sozinha; testada em cópia com 26 planos reais |
-| 2026-12-03 | Planilha de planos ligada: .zip do e-mail, modelo novo de plano, Total do resumo corrigido; simulação de um dia inteiro com 28 planos |
-| 2026-12-10 | Ficha de cadastro técnico assistida: PDF com aprovação digital, campos preenchidos em vermelho, modo revisão, embalagem e dureza; geração em poucos segundos |
+| 2026-12-01 | Check and registration flow built and tested on a copy of the numbering list |
+| 2026-12-03 | Plan reader via network folder: automatic firing, result in folders with a report, flow published and tested with a fictional plan |
+| 2026-12-03 | Plan tracking spreadsheet: periodic search in the PCP folder, cut-type rule with yellow alert, month tab created on its own; tested on a copy with 26 real plans |
+| 2026-12-03 | Plan spreadsheet connected: email .zip, new plan model, summary Total fixed; simulation of a whole day with 28 plans |
+| 2026-12-10 | Assisted technical registration sheet: PDF with digital approval, fields filled in red, revision mode, packaging and hardness; generation in a few seconds |
 
-## 🎯 Competências
-Automação de processos com **n8n** e **Python** · preenchimento de formulários em PDF e Excel · automação assistida por IA (Claude Code) · extração de dados de PDF · expressões regulares · integração entre ferramentas (n8n ↔ PowerShell ↔ Excel) · desenho de fluxos com conferência humana.
+<img width="100%" src="docs/img/cf_en_sec_15.svg" alt=""/>
+
+## 🎯 Skills
+Process automation with **n8n** and **Python** · filling PDF and Excel forms · AI-assisted automation (Claude Code) · PDF data extraction · regular expressions · tool integration (n8n ↔ PowerShell ↔ Excel) · flow design with human review.
 
 ---
 
 <div align="center">
 
-**Do plano de corte à lista de numeração, sem digitação: o que dependia de alguém conferir e copiar passa a acontecer sozinho, com registro.**
+**From the cutting plan to the numbering list, without typing: what depended on someone checking and copying now happens on its own, with a record.**
 
 </div>
+
+<p align="center">
+  <img width="100%" src="docs/img/cf_rodape.svg" alt=""/>
+</p>
