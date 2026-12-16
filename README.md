@@ -34,7 +34,7 @@ automatically within seconds and sorted into *already registered* or *needs regi
 ---
 
 ## 🧭 Navigation
-[Overview](#-overview) · [Automation catalog](#-automation-catalog) · [Technical sheet](#-technical-registration-sheet-assisted) · [Plan reader](#-plan-reader-via-network-folder) · [Plan tracking spreadsheet](#-plan-tracking-spreadsheet) · [Full registration](#️-how-it-works-full-registration) · [Reading rules](#-plan-reading-rules) · [Architecture](#️-architecture) · [Roadmap](#️-roadmap) · [History](#-history)
+[Overview](#-overview) · [Automation catalog](#-automation-catalog) · [Technical sheet](#-technical-registration-sheet-assisted) · [Certificates](#-quality-certificate-check-and-delivery-assisted) · [Plan reader](#-plan-reader-via-network-folder) · [Plan tracking spreadsheet](#-plan-tracking-spreadsheet) · [Full registration](#️-how-it-works-full-registration) · [Reading rules](#-plan-reading-rules) · [Architecture](#️-architecture) · [Roadmap](#️-roadmap) · [History](#-history)
 
 <img width="100%" src="docs/img/cf_en_sec_1.svg" alt=""/>
 
@@ -110,6 +110,7 @@ the real state it is in.
 | [Registration in the numbering list](#️-how-it-works-full-registration) | Registers the new item with the next sequential number | n8n flow | 🟡 tested on a copy |
 | [Technical registration sheet](#-technical-registration-sheet-assisted) | Fills in and generates as PDF the product technical sheet, new or revision | Request in natural language | 🤝 assisted |
 | [Check of approved sheets](#-digital-approval-no-paper) | Reports which sheets came back approved, with the date, and which are missing | Request in natural language | 🤝 assisted |
+| [Quality certificates](#-quality-certificate-check-and-delivery-assisted) | Checks chemistry, coating and bend test, generates the PDF and sends it to the customer | Request in natural language | 🤝 assisted |
 
 > 🟢 in use · 🟡 in test · 🤝 assisted: the repetitive work is automatic and the decisions
 > remain with a person, until the automation can do everything on its own.
@@ -119,6 +120,28 @@ decision is recorded in [`docs/decisoes/`](docs/decisoes/) and the real state (i
 in test or assisted) appears in the table, without hiding what still depends on a person.
 
 <img width="100%" src="docs/img/cf_en_sec_5.svg" alt=""/>
+
+## ✅ Quality certificate check and delivery (assisted)
+
+The automation checks the material quality certificate, prepares the PDF and sends it to the customer,
+in a conversation with Claude Code. The request is just the customer's name; the automation does the
+rest and **stops and reports** whenever something needs a person's decision.
+
+| Step | What the automation does |
+|---|---|
+| 1. Reading | Reads the specification and the chemical composition of each item's certificate |
+| 2. Chemistry | Compares it with the limits of the requested standard (SAE J403 and NBR 5915-2, 5906, 7008-2 and 7008-3) |
+| 3. Galvanized | Checks that the measured coating reaches the minimum of the requested type (Z100, Z275…) and that the bend test is present |
+| 4. Mechanical | Keeps the mechanical properties shown by the last certificate of the same item and removes the others |
+| 5. PDF | Generates a one-page PDF per certificate, named by invoice, production order and item |
+| 6. Filing | Stores the PDF and the spreadsheet in the customer's folder |
+| 7. E-mail | Sends one e-mail per invoice, with all PDFs of that invoice, to the customer's contacts |
+
+A failed certificate, a standard without a table, coating below the minimum, a missing bend test or a
+customer without contacts **do not go out**: the automation reports the reason. Each new customer's
+contacts are registered once and reused in later deliveries.
+
+---
 
 ## 📂 Plan reader via network folder
 
@@ -351,6 +374,8 @@ Decisions recorded in [`docs/decisoes/`](docs/decisoes/).
 - [x] Check of the approved sheets that come back by email
 - [ ] Technical sheet without questions: processes, certificate and hardness coming from records
 - [ ] Sheet sent straight to the approver, without a manual step
+- [x] Quality certificates: chemistry, coating and bend-test check, PDF and delivery per invoice (assisted)
+- [ ] Tables of European and carmaker standards for the certificate check
 
 <img width="100%" src="docs/img/cf_en_sec_13.svg" alt=""/>
 

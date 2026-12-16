@@ -34,7 +34,7 @@ sozinho em segundos e separado em *já cadastrado* ou *precisa cadastrar*.
 ---
 
 ## 🧭 Navegação
-[Visão Geral](#-visão-geral) · [Catálogo de automações](#-catálogo-de-automações) · [Ficha técnica](#-ficha-de-cadastro-técnico-assistida) · [Leitor de planos](#-leitor-de-planos-pela-pasta-da-rede) · [Planilha de planos](#-planilha-de-acompanhamento-de-planos) · [Cadastro completo](#️-como-funciona-cadastro-completo) · [Regras de leitura](#-regras-de-leitura-do-plano) · [Arquitetura](#️-arquitetura) · [Roteiro](#️-roteiro) · [Histórico](#-histórico)
+[Visão Geral](#-visão-geral) · [Catálogo de automações](#-catálogo-de-automações) · [Ficha técnica](#-ficha-de-cadastro-técnico-assistida) · [Certificados](#-conferência-e-envio-de-certificados-de-qualidade-assistida) · [Leitor de planos](#-leitor-de-planos-pela-pasta-da-rede) · [Planilha de planos](#-planilha-de-acompanhamento-de-planos) · [Cadastro completo](#️-como-funciona-cadastro-completo) · [Regras de leitura](#-regras-de-leitura-do-plano) · [Arquitetura](#️-arquitetura) · [Roteiro](#️-roteiro) · [Histórico](#-histórico)
 
 <img width="100%" src="docs/img/cf_pt_sec_1.svg" alt=""/>
 
@@ -110,6 +110,7 @@ estado real em que está.
 | [Cadastro na lista de numeração](#️-como-funciona-cadastro-completo) | Cadastra o item novo com o próximo número sequencial | Fluxo do n8n | 🟡 testado em cópia |
 | [Ficha de cadastro técnico](#-ficha-de-cadastro-técnico-assistida) | Preenche e gera em PDF a ficha técnica do produto, nova ou de revisão | Pedido em linguagem natural | 🤝 assistida |
 | [Conferência das fichas aprovadas](#-aprovação-digital-sem-papel) | Informa quais fichas voltaram aprovadas, com a data, e quais faltam | Pedido em linguagem natural | 🤝 assistida |
+| [Certificados de qualidade](#-conferência-e-envio-de-certificados-de-qualidade-assistida) | Confere a química, a camada e o dobramento, gera o PDF e envia ao cliente | Pedido em linguagem natural | 🤝 assistida |
 
 > 🟢 em uso · 🟡 em teste · 🤝 assistida: o trabalho repetitivo é automático e as decisões
 > continuam com uma pessoa, até a automação poder fazer tudo sozinha.
@@ -119,6 +120,28 @@ de arquitetura é registrada em [`docs/decisoes/`](docs/decisoes/) e o estado re
 em teste ou assistida) aparece na tabela, sem esconder o que ainda depende de pessoa.
 
 <img width="100%" src="docs/img/cf_pt_sec_5.svg" alt=""/>
+
+## ✅ Conferência e envio de certificados de qualidade (assistida)
+
+A automação confere o certificado de qualidade do material, prepara o PDF e envia ao cliente, em uma
+conversa com o Claude Code. O pedido é apenas o nome do cliente; o resto é feito pela automação, que
+**para e avisa** quando algo exige decisão de uma pessoa.
+
+| Etapa | O que a automação faz |
+|---|---|
+| 1. Leitura | Lê a especificação e a composição química do certificado de cada item |
+| 2. Química | Compara com os limites da norma pedida (SAE J403 e NBR 5915-2, 5906, 7008-2 e 7008-3) |
+| 3. Zincados | Confere se a camada medida atinge o mínimo do tipo pedido (Z100, Z275…) e se o dobramento consta |
+| 4. Mecânica | Mantém as propriedades mecânicas que o último certificado do mesmo item mostrava e remove as demais |
+| 5. PDF | Gera um PDF de uma página por certificado, com o nome padronizado por nota fiscal, ordem de fabricação e item |
+| 6. Arquivo | Guarda o PDF e a planilha na pasta do cliente |
+| 7. E-mail | Envia um e-mail por nota fiscal, com todos os PDFs daquela nota e os contatos do cliente |
+
+Certificado reprovado, norma sem tabela, camada abaixo do mínimo, dobramento ausente ou cliente sem
+contatos **não seguem para envio**: a automação informa o motivo. Os contatos de cada cliente novo são
+cadastrados uma vez e reaproveitados nos envios seguintes.
+
+---
 
 ## 📂 Leitor de planos pela pasta da rede
 
@@ -351,6 +374,8 @@ Decisões registradas em [`docs/decisoes/`](docs/decisoes/).
 - [x] Conferência das fichas aprovadas que voltam por e-mail
 - [ ] Ficha técnica sem perguntas: processos, certificado e dureza vindos de cadastros
 - [ ] Ficha enviada ao responsável pela aprovação direto, sem passo manual
+- [x] Certificados de qualidade: conferência da química, camada e dobramento, PDF e envio por nota fiscal (assistida)
+- [ ] Tabelas de normas europeias e de montadoras para a conferência dos certificados
 
 <img width="100%" src="docs/img/cf_pt_sec_13.svg" alt=""/>
 
